@@ -6,7 +6,6 @@
   --iris: 15%;
   --progress: 0;
   --footer-lift: 75px;
-  --shelf-line: 75%;
   background: #21150f;
   color: #fff0d6;
 }
@@ -31,65 +30,19 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 51% 52%;
+  object-position: 42% 52%;
   filter: sepia(.12) saturate(.8) brightness(.77);
 
 }
 .opening-light {
   background:
-    linear-gradient(90deg, #190d09ed, #21120bd4 19%, #21120b85 43%, #21120b00 71%),
+    linear-gradient(270deg, #190d09ed, #21120bd4 19%, #21120b85 43%, #21120b00 71%),
     linear-gradient(0deg, #1a100bf5, #1a100b00 24%),
     radial-gradient(ellipse at 68% 48%, transparent 28%, #25130829 70%, #1a100bb8);
 }
-.opening-camera {
-  position: absolute;
-  bottom: calc(100% - var(--shelf-line));
-  right: 7%;
-  width: min(41vw, 61svh, 660px);
-  line-height: 0;
-}
-.opening-shelf {
-  position: absolute;
-  top: calc(var(--shelf-line) - 4svh);
-  left: 39%;
-  right: -4%;
-  height: 11svh;
-  background: linear-gradient(0deg, #28150d28, #28150d60), url("objects/walnut-veneer.webp") center / cover;
-  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 0 64%);
-  box-shadow: inset 0 -3.4svh #1c0c0577;
-}
-.opening-shelf::before {
-  content: "";
-  position: absolute;
-  top: 60%;
-  inset-inline: 0;
-  border-top: 1px solid #e0ad6955;
-}
-.opening-shelf::after {
-  content: "";
-  position: absolute;
-  top: 13%;
-  left: 16%;
-  width: 72%;
-  height: 43%;
-  background: radial-gradient(ellipse, #110904d4, transparent 69%);
-}
 .opening-3d { display: block; width: 100%; height: 100%; visibility: hidden; }
 .has-3d .opening-3d { visibility: visible; }
-.has-3d :is(.opening-room, .opening-light, .opening-shelf) { visibility: hidden; }
-.has-3d .opening-camera {
-  inset: var(--photo-y) auto auto var(--photo-x);
-  width: var(--photo-width);
-  opacity: var(--photo-alpha, 1);
-  transform-origin: top left;
-  transform: rotate(var(--photo-angle)) translate(var(--photo-origin));
-}
-
-.opening-camera img {
-  width: 100%;
-  height: auto;
-  filter: sepia(.11) saturate(.81) drop-shadow(6px 7px 9px #12090677);
-}
+.has-3d :is(.opening-room, .opening-light) { visibility: hidden; }
 .opening-screen {
   display: grid;
   place-items: center;
@@ -118,7 +71,8 @@
 }
 .opening-copy {
   align-self: center;
-  width: min(100%, 630px);
+  justify-self: end;
+  width: min(48%, 605px);
   margin-bottom: clamp(115px, 17svh, 180px);
   text-shadow: 0 3px 25px #130a06a3;
   opacity: var(--title-alpha);
@@ -176,18 +130,15 @@
   pointer-events: auto;
 }
 .opening-link:hover { background: #ffeed0; }
-@media (max-width: 760px) and (orientation: portrait) {
-  .opening { --shelf-line: 73%; }
-  .opening-camera { width: min(75vw, 390px); right: 10%; }
-  .opening-shelf { left: -13%; right: -12%; }
-  .opening-room { object-position: 58% center; }
+@media (max-aspect-ratio: 9/10) {
+  .opening-room { object-position: 20% center; }
   .opening-light {
     background:
       linear-gradient(180deg, #160c08ea 0%, #200f0ba6 29%, #21120b18 60%, #170d09e8 100%),
       linear-gradient(90deg, #1e0e0a37, transparent 43%);
   }
   .opening-layout { align-content: start; padding-top: clamp(34px, 7svh, 70px); }
-  .opening-copy { margin-bottom: 0; }
+  .opening-copy { justify-self: start; width: min(100%, 630px); margin-bottom: 0; }
   .opening h1 { font-size: clamp(3.05rem, min(12.5vw, 10.1svh), 5.2rem); }
   .opening-intro { max-width: 31ch; font-size: .93rem; }
   .opening-guide { max-width: 22ch; }
@@ -195,7 +146,6 @@
   .opening-link { padding-inline: 12px; }
 }
 @media (max-height: 530px) and (orientation: landscape) {
-  .opening-camera { width: min(37vw, 67svh, 390px); }
   .opening h1 { font-size: clamp(2.7rem, 12svh, 4.1rem); }
   .opening-copy { margin-bottom: 78px; }
   .opening-controls { inset-block-end: 19px; }

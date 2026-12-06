@@ -1,5 +1,5 @@
-import { shelfParts, zenitParts } from './zenit-model.js?v=shelf';
-import { cameraPart, cameraPhotograph, sceneFrame, shapeRotation } from './opening-motion.js?v=photo-opening';
+import { zenitParts } from './zenit-model.js?v=cabinet';
+import { cameraPart, sceneFrame, shapeRotation } from './opening-motion.js?v=cabinet';
 
 const clamp = (x,min=0,max=1) => Math.min(max,Math.max(min,x));
 const scaleZ = Math.tan(.34);
@@ -25,7 +25,7 @@ function projectPart(part, model, opening, width, height) {
   const mesh=part.mesh, projected=part.projected;
   const length=mesh.length;
   const focal=height/(2*scaleZ);
-  for(let i=0,j=0;i<length;i+=8,j+=10) {
+  for(let i=0,j=0;i<length;i+=8,j+=9) {
     let x=mesh[i],y=mesh[i+1];
     const z=mesh[i+2];
     if(opening>0) {
@@ -48,20 +48,19 @@ function projectPart(part, model, opening, width, height) {
     projected[j+6]=specular;
     projected[j+7]=x*inv;
     projected[j+8]=y*inv;
-    projected[j+9]=z*inv;
   }
 }
 
-function rasterize(part, pixels, zbuffer, width, height, frame, coverage) {
+function rasterize(part, pixels, zbuffer, width, height, frame) {
   const object=part.projected;
   const label=part.label;
-  const map=label??part.skin??part.wood;
-  const glass=part.optics;
+  const map=label??part.skin;
+  const glass=part.glass;
   const cosSpin=Math.cos(frame.focusSpin), sinSpin=Math.sin(frame.focusSpin);
   const grain=part.grain??0;
   const [red,green,blue]=part.color.map(x=>255*x);
-  for(let i=0;i<object.length;i+=30) {
-    const j=i+10,k=i+20;
+  for(let i=0;i<object.length;i+=27) {
+    const j=i+9,k=i+18;
     const x0=object[i],y0=object[i+1];
     const x1=object[j],y1=object[j+1];
     const x2=object[k],y2=object[k+1];
@@ -100,19 +99,6 @@ function rasterize(part, pixels, zbuffer, width, height, frame, coverage) {
             pixels[pointer]=map.data[at]*ink;
             pixels[pointer+1]=map.data[at+1]*ink;
             pixels[pointer+2]=map.data[at+2]*ink;
-          } else if(part.shelf) {
-            const sx=(a*object[i+7]+b*object[j+7]+c*object[k+7])/depth;
-            const sy=(a*object[i+8]+b*object[j+8]+c*object[k+8])/depth;
-            const sz=(a*object[i+9]+b*object[j+9]+c*object[k+9])/depth;
-            const gx=Math.max(0,Math.abs(sx-.04)-1.57)*2.5;
-            const gz=Math.max(0,Math.abs(sz-.10)-.41)*4.8;
-            const bodyShadow=.65*Math.exp(-(gx*gx+gz*gz));
-            const lensShadow=.45*Math.exp(-(((sx+.06)*1.26)**2+((sz-.87)*1.85)**2));
-            const shade=1-frame.seatShadow*Math.max(bodyShadow,lensShadow)*clamp((sy+1.215)/.135);
-            const finish=diffuse*.91*shade/255;
-            pixels[pointer]=map.data[at]*red*finish+specular*.15;
-            pixels[pointer+1]=map.data[at+1]*green*finish+specular*.12;
-            pixels[pointer+2]=map.data[at+2]*blue*finish+specular*.10;
           } else {
             const finish=diffuse*(.56+.007*map.data[at]);
             pixels[pointer]=red*finish+specular;
@@ -127,14 +113,18 @@ function rasterize(part, pixels, zbuffer, width, height, frame, coverage) {
           const passed=clamp((aperture-.26+.20*frame.close)/.035);
           const coat=clamp((radius-.29)/.30);
           const steadyX=cosSpin*gx+sinSpin*gy, steadyY=cosSpin*gy-sinSpin*gx;
-          const u=.447+steadyX*.183+.006*Math.sin(frame.glint);
-          const v=.656-steadyY*.226+.005*Math.cos(frame.glint);
-          const at=(Math.round(v*(glass.height-1))*glass.width+Math.round(u*(glass.width-1)))*4;
-          const shade=.87*(1-.30*frame.close*(1-passed));
-          const glow=5+coat*(7+4*Math.cos(radius*27))+specular*.12;
-          pixels[pointer]=glass.data[at]*shade+glow;
-          pixels[pointer+1]=glass.data[at+1]*shade+glow*.95;
-          pixels[pointer+2]=glass.data[at+2]*shade+glow*.88+coat*5;
+          const paneX=steadyX+.19+.09*Math.sin(frame.glint);
+          const paneY=steadyY-.17+steadyX*.23;
+          const window=clamp((.24-Math.abs(paneX))/.075)*clamp((.29-Math.abs(paneY))/.10);
+          const mullion=.70+.30*clamp((Math.abs(paneX)-.008)/.025);
+          const ring=.5+.5*Math.cos(radius*26+.38);
+          const ghost=Math.max(0,1-3.5*Math.hypot(steadyX-.21,steadyY+.15))**3;
+          const reflex=window*mullion*(.78+.22*coat);
+          const shade=17+16*ring+14*coat+8*specular/255;
+          const iris=.64+.36*(1-frame.close+frame.close*passed);
+          pixels[pointer]=(shade+94*reflex+42*ghost)*iris;
+          pixels[pointer+1]=(shade+82*reflex+23*ghost)*iris;
+          pixels[pointer+2]=(shade+69*reflex+51*ghost+11*coat)*iris;
         } else {
           const texture=(((x*217+y*391)^(x*y*17))&63)/63-.5;
           const finish=diffuse*(.98+texture*(.15+grain*.39));
@@ -144,18 +134,17 @@ function rasterize(part, pixels, zbuffer, width, height, frame, coverage) {
           pixels[pointer+2]=blue*finish+specular*.85+enamel;
         }
         zbuffer[pixel]=depth;
-        if(coverage) coverage[pixel]=1;
       }
     }
   }
 }
 
 function renderRoom(frame, width, height, photo, depth, pixels, lights) {
-  const centerX=.51+.052*frame.phone;
-  const centerY=.51;
-  const zoom=1.13+frame.push*.20;
+  const centerX=frame.roomCenterX, centerY=1-frame.roomCenterY;
+  const zoom=frame.zoom;
   const driftX=frame.roomX, driftY=-frame.roomY;
   const depthPush=frame.push*.11;
+  const [shadowX,shadowY,shadowW,shadowH]=frame.shadow;
   for(let y=0;y<height;y++) {
     const v=(y/height-.5)*frame.coverY/zoom+centerY;
     const depthY=Math.round(clamp(v)*(depth.height-1))*depth.width;
@@ -166,7 +155,12 @@ function renderRoom(frame, width, height, photo, depth, pixels, lights) {
       const px=clamp(u+driftX*(.18+.92*near)+(u-centerX)*near*depthPush);
       const py=clamp(v+driftY*(.18+.92*near)+(v-centerY)*near*depthPush);
       const at=(Math.round(py*(photo.height-1))*photo.width+Math.round(px*(photo.width-1)))*4;
-      const light=lights[index], p=index*4;
+      const dx=x/width-shadowX;
+      const dy=1-y/height-shadowY-.34*dx*frame.aspect;
+      const shadow=frame.seatShadow && Math.abs(dx)<shadowW && Math.abs(dy)<shadowH
+        ? 1-.56*frame.seatShadow*Math.exp(-2.2*((dx/shadowW)**2+(dy/shadowH)**2))
+        : 1;
+      const light=lights[index]*shadow, p=index*4;
       const luma=.3*photo.data[at]+.59*photo.data[at+1]+.11*photo.data[at+2];
       pixels[p]=(.87*photo.data[at]+.13*luma)*light+10;
       pixels[p+1]=(.87*photo.data[at+1]+.13*luma)*light*.94+6;
@@ -176,69 +170,40 @@ function renderRoom(frame, width, height, photo, depth, pixels, lights) {
   }
 }
 
-function applyCameraPhotograph(pixels, background, coverage, optics, pose, opacity, width, height, displayW, displayH) {
-  const c=Math.cos(pose.angle), s=Math.sin(pose.angle);
-  const dxScale=displayW/width, dyScale=displayH/height;
-  const [anchorX,anchorY]=pose.foot;
-  for(let y=0,index=0;y<height;y++) {
-    const dy=(y+.5)*dyScale-anchorY;
-    for(let x=0;x<width;x++,index++) {
-      if(!coverage[index]) continue;
-      const dx=(x+.5)*dxScale-anchorX;
-      const sx=542+(c*dx+s*dy)/pose.scale;
-      const sy=944+(-s*dx+c*dy)/pose.scale;
-      const within=sx>=0 && sx<optics.width && sy>=0 && sy<optics.height;
-      const from=within?(Math.floor(sy)*optics.width+Math.floor(sx))*4:0;
-      const surface=within?pose.textureMix*optics.data[from+3]/255:0;
-      const solid=Math.max(opacity,surface);
-      for(let offset=0;offset<3;offset++) {
-        const i=index*4+offset;
-        const shade=pixels[i]+(optics.data[from+offset]*.96-pixels[i])*surface;
-        pixels[i]=background[i]+(shade-background[i])*solid;
-      }
-    }
-  }
-}
-
-export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodImage,opticsImage) {
+export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage) {
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx) return null;
-  const photo=imagePixels(roomImage), depth=imagePixels(depthImage), leather=imagePixels(leatherImage), wood=imagePixels(woodImage);
-  const optics=imagePixels(opticsImage);
+  const photo=imagePixels(roomImage), depth=imagePixels(depthImage), leather=imagePixels(leatherImage);
   const photoAspect=photo.width/photo.height;
-  const parts=[...shelfParts(),...zenitParts()].map(part=>({
+  const parts=zenitParts().map(part=>({
     ...part,
     base:shapeRotation(part.rotation||[0,0,0]),
     label:part.texture?imagePixels(part.texture):null,
     skin:part.skin?leather:null,
-    wood:part.shelf?wood:null,
-    optics:part.glass?optics:null,
-    projected:new Float32Array(part.mesh.length/8*10),
+    projected:new Float32Array(part.mesh.length/8*9),
   }));
-  let width=0,height=0,displayW=0,displayH=0,phone=0;
-  let image,zbuffer,lights,background,coverage;
+  let width=0,height=0,displayW=0,displayH=0;
+  let image,zbuffer,lights;
 
   function resize(w,h) {
     displayW=w;
     displayH=h;
-    phone=w<=760 && h>w ? 1 : 0;
+    const portrait=sceneFrame({w,h,progress:0,pointerX:0,pointerY:0,time:0,motion:false},photoAspect).portrait;
     const resolution=Math.min(1.35,Math.sqrt(1040000/(w*h)));
     width=canvas.width=Math.max(1,Math.floor(w*resolution));
     height=canvas.height=Math.max(1,Math.floor(h*resolution));
     image=ctx.createImageData(width,height);
-    background=new Uint8ClampedArray(image.data.length);
-    coverage=new Uint8Array(width*height);
     zbuffer=new Float32Array(width*height);
     lights=new Float32Array(width*height);
     for(let y=0,i=0;y<height;y++) {
       const v=1-y/height;
       for(let x=0;x<width;x++,i++) {
         const u=x/width;
-        const left=clamp(u/.8);
+        const right=clamp((u-.35)/.59);
         const top=clamp((v-.18)/.57);
         const bottom=clamp(v/.32);
         const vignette=1-.29*clamp((Math.hypot(u-.55,v-.53)-.27)/.46);
-        lights[i]=(phone?.74-.35*top:.35+.52*left)*(.60+.40*bottom)*vignette;
+        lights[i]=((.91-.59*right)*(1-portrait)+(.86-.48*top)*portrait)*(.63+.37*bottom)*vignette;
       }
     }
   }
@@ -247,27 +212,14 @@ export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodI
   return function draw(state) {
     if(state.w<1 || state.h<1) return;
     if(state.w!==displayW || state.h!==displayH) resize(state.w,state.h);
-    const frame=sceneFrame(state,phone,photoAspect);
+    const frame=sceneFrame(state,photoAspect);
     renderRoom(frame,width,height,photo,depth,image.data,lights);
     if(frame.reveal<.998) {
-      const opacity=frame.geometryOpacity;
-      const pose=cameraPhotograph(frame,state.w,state.h);
-      const composite=pose.opacity<1 && pose.textureMix>0;
-      let blendPending=composite;
       zbuffer.fill(0);
-      if(composite) coverage.fill(0);
       for(const part of parts) {
-        if(part.shelf ? frame.shelfDrop>.995 : !composite && opacity===0) continue;
-        if(!part.shelf && blendPending) {
-          background.set(image.data);
-          blendPending=false;
-        }
         const {model,opening}=cameraPart(part,frame);
         projectPart(part,model,opening,width,height);
-        rasterize(part,image.data,zbuffer,width,height,frame,composite && !part.shelf ? coverage : null);
-      }
-      if(composite) {
-        applyCameraPhotograph(image.data,background,coverage,optics,pose,opacity,width,height,state.w,state.h);
+        rasterize(part,image.data,zbuffer,width,height,frame);
       }
     }
     ctx.putImageData(image,0,0);

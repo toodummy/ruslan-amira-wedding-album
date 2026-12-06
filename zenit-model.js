@@ -150,27 +150,6 @@ const silver = [.61,.62,.59];
 const leather = [.115,.108,.096];
 const front = [-.07,-.109];
 
-export function shelfParts() {
-  const top = -1.080;
-  const back = -2.9;
-  const front = 1.63;
-  const left = -4.15;
-  const right = 7.2;
-  const shelf = [];
-  const xUv = x => (x-left)/(right-left);
-  surface(shelf,[left,top,back],[left,top,front-.045],[right,top,front-.045],[right,top,back],
-    [0,1,0],([x,,z])=>[xUv(x),(z-back)/(front-back)]);
-  surface(shelf,[left,top,front-.045],[left,top-.045,front],[right,top-.045,front],[right,top,front-.045],
-    [0,.707,.707],([x,y])=>[xUv(x),.49+(y-top)*.8]);
-  surface(shelf,[left,top-.045,front],[left,top-.30,front],[right,top-.30,front],[right,top-.045,front],
-    [0,0,1],([x,y])=>[xUv(x),.45+(y-top)*.75]);
-  surface(shelf,[left,top-.30,front],[left,top-.33,front-.035],[right,top-.33,front-.035],[right,top-.30,front],
-    [0,-.707,.707],([x,y])=>[xUv(x),.45+(y-top)*.75]);
-  surface(shelf,[left,top,back],[left,top-.33,back],[left,top-.33,front-.04],[left,top,front-.04],
-    [-1,0,0],([,y,z])=>[(z-back)/(front-back),.77+(y-top)*.6]);
-  return [{ mesh:shelf, color:[.76,.64,.53], shelf:true, position:[0,0,0], roughness:.37 }];
-}
-
 export function zenitParts() {
   const parts = [];
   const add = (mesh, color, position, options = {}) => parts.push({mesh,color,position,...options});

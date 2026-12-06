@@ -1,10 +1,8 @@
-import { makeOpeningScene } from './opening-scene.js?v=photo-opening';
-import { cameraPhotograph } from './opening-motion.js?v=photo-opening';
+import { makeOpeningScene } from './opening-scene.js?v=cabinet';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
 const canvas = opening.querySelector('.opening-3d');
-const photograph = opening.querySelector('.opening-camera');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hasFinePointer = window.matchMedia('(pointer: fine)');
 
@@ -60,18 +58,7 @@ function drawOpening(time) {
       pointerY:motion.matches ? 0 : pointerY,
       time:time/1000,motion:!motion.matches,
     });
-    if (scene) {
-      const pose = cameraPhotograph(scene,width,height);
-      photograph.style.setProperty('--photo-alpha',pose.opacity);
-      if (pose.opacity > 0) {
-        photograph.style.setProperty('--photo-x',`${pose.foot[0]}px`);
-        photograph.style.setProperty('--photo-y',`${pose.foot[1]}px`);
-        photograph.style.setProperty('--photo-angle',`${pose.angle}rad`);
-        photograph.style.setProperty('--photo-width',`${pose.scale*1230}px`);
-        photograph.style.setProperty('--photo-origin',`${-pose.origin[0]}%, ${-pose.origin[1]}%`);
-      }
-      opening.classList.add('has-3d');
-    }
+    if (scene) opening.classList.add('has-3d');
     needsDraw=false;
     lastDraw=time;
   }
@@ -103,7 +90,7 @@ async function startScene() {
     drawScene=next;
     measureOpening();
   } catch (error) {
-    console.warn('Using the still image for the opening scene.',error);
+    console.warn('Using the room background for the opening scene.',error);
   }
 }
 

@@ -1,6 +1,6 @@
-import { shelfParts, zenitParts } from './zenit-model.js?v=shelf';
-import { cameraPart, cameraPhotograph, perspective, sceneFrame, shapeRotation } from './opening-motion.js?v=photo-opening';
-import { makeSoftwareScene } from './opening-software.js?v=photo-opening';
+import { zenitParts } from './zenit-model.js?v=cabinet';
+import { cameraPart, perspective, sceneFrame, shapeRotation } from './opening-motion.js?v=cabinet';
+import { makeSoftwareScene } from './opening-software.js?v=cabinet';
 
 const vertexRoom = `
 attribute vec2 a_position;
@@ -13,12 +13,13 @@ void main() {
 const fragmentRoom = `
 precision mediump float;
 uniform sampler2D u_photo, u_depth;
-uniform vec2 u_cover, u_pan;
-uniform float u_push, u_phone;
+uniform vec2 u_cover, u_pan, u_center;
+uniform float u_zoom, u_push, u_portrait, u_aspect, u_contact;
+uniform vec4 u_shadow;
 varying vec2 v_uv;
 void main() {
-  vec2 center = vec2(.51 + .052 * u_phone, .49);
-  vec2 p = (v_uv - .5) * u_cover / (1.13 + u_push * .20) + center;
+  vec2 center = u_center;
+  vec2 p = (v_uv - .5) * u_cover / u_zoom + center;
   // Window, upholstery, cabinets and rug have distinct, calibrated depths.
   float depth = texture2D(u_depth, p).r;
   vec2 offset = u_pan * (.18 + .92 * depth) + (p - center) * depth * u_push * .11;
@@ -28,12 +29,16 @@ void main() {
   vec3 tone = texture2D(u_photo, warped).rgb;
   float luma = dot(tone, vec3(.299, .587, .114));
   tone = mix(vec3(luma), tone, .83) * vec3(1., .94, .85);
-  float left = smoothstep(.01,.78,v_uv.x);
+  float right = smoothstep(.35,.94,v_uv.x);
   float top = smoothstep(.18,.75,v_uv.y);
   float bottom = smoothstep(.0,.32,v_uv.y);
   float falloff = 1. - .31 * smoothstep(.27,.75,length(v_uv-vec2(.55,.53)));
-  float light = mix(.35 + .52 * left, .74 - .35 * top, u_phone) * (.60 + .40 * bottom);
-  gl_FragColor = vec4(tone * light * falloff + vec3(.038,.022,.013), 1.);
+  float light = mix(.91 - .59 * right, .86 - .48 * top, u_portrait) * (.63 + .37 * bottom);
+  vec2 contact = v_uv-u_shadow.xy;
+  contact.y -= .34 * contact.x * u_aspect;
+  contact /= u_shadow.zw;
+  float shadow = 1. - .56 * u_contact * exp(-dot(contact,contact)*2.2);
+  gl_FragColor = vec4(tone * light * falloff * shadow + vec3(.038,.022,.013), 1.);
 }`;
 
 const vertexCamera = `
@@ -60,11 +65,8 @@ void main() {
 const fragmentCamera = `
 precision highp float;
 uniform vec3 u_color;
-uniform float u_roughness, u_grain, u_glass, u_label, u_glint, u_skin, u_alloy, u_wood, u_contact, u_iris, u_spin;
-uniform float u_geometryOpacity;
-uniform float u_photoMix;
-uniform vec2 u_photoAnchor, u_photoSize, u_photoRotation;
-uniform sampler2D u_labelMap, u_environment, u_optics;
+uniform float u_roughness, u_grain, u_glass, u_label, u_glint, u_skin, u_alloy, u_iris;
+uniform sampler2D u_labelMap, u_environment;
 varying vec3 v_world, v_local, v_normal;
 varying vec2 v_uv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
@@ -78,16 +80,6 @@ vec3 roomReflection(vec3 direction) {
   return texture2D(u_environment,clamp(uv,.02,.98)).rgb;
 }
 void main() {
-  vec4 cameraPhoto=vec4(0.);
-  if (u_photoMix > 0. && u_wood < .5) {
-    vec2 offset=(gl_FragCoord.xy-u_photoAnchor)*vec2(1.,-1.);
-    vec2 local=mat2(u_photoRotation.x,-u_photoRotation.y,u_photoRotation.y,u_photoRotation.x)*offset;
-    vec2 uv=(local/u_photoSize)*vec2(1.,-1.)+vec2(542./1230.,1.-944./949.);
-    if (all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))) cameraPhoto=texture2D(u_optics,uv);
-  }
-  float coverage=max(u_geometryOpacity,cameraPhoto.a*u_photoMix);
-  if (coverage < 1. &&
-      fract(52.9829189 * fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))) > coverage) discard;
   vec4 ink = vec4(0.);
   if (u_label > .5) {
     ink = texture2D(u_labelMap, v_uv);
@@ -120,17 +112,6 @@ void main() {
   color += vec3(.032,.027,.021) * edge * (1.-.68*u_label);
   color += max(0.,patina-.68)*(.14*u_alloy+.03)*(1.-u_skin)*(1.-u_label);
   if (u_skin > .5) color += p * vec3(.11,.106,.095) * (.2+stipple*.8);
-  if (u_wood > .5) {
-    vec2 gap=max(abs(v_local.xz-vec2(.04,.10))-vec2(1.57,.41),0.);
-    float contact=exp(-dot(gap*vec2(2.5,4.8),gap*vec2(2.5,4.8)));
-    vec2 lens=(v_local.xz-vec2(-.06,.87))*vec2(1.26,1.85);
-    float lensShadow=exp(-dot(lens,lens));
-    float facing=max(n.y,0.);
-    float occlusion=1.-u_contact*facing*max(.65*contact,.45*lensShadow);
-    color=texture2D(u_labelMap,v_uv).rgb*u_color
-      * (.56+.72*max(dot(n,key),0.))*occlusion;
-    color+= (.13*p*warm + .06*ambient*edge) * (1.-.80*u_contact*facing*contact);
-  }
   if (u_glass > .5) {
     vec2 g = v_local.xy;
     float radius = length(g);
@@ -154,14 +135,8 @@ void main() {
     color+=window*vec3(.65,.55,.40)*(.42+.36*rimCoat);
     color+=vec3(.14,.065,.168)*ghost+vec3(.10,.133,.076)*glimmer;
     color+=rimCoat*vec3(.077,.097,.079)*(.45+element*.55)+.11*p*cool;
-    float cs=cos(u_spin), sn=sin(u_spin);
-    vec2 steady=mat2(cs,-sn,sn,cs)*g;
-    vec2 glassUV=vec2(.447,.344)+steady*vec2(.183,.226)+reflection.xy*.007;
-    vec3 photographed=texture2D(u_optics,glassUV).rgb;
-    color=mix(color,photographed*.82+ambient*.11,.79);
     color*=.60+.40*mix(1.,aperture,u_iris);
   }
-  color=mix(color,cameraPhoto.rgb*.96,cameraPhoto.a*u_photoMix);
   gl_FragColor = vec4(clamp(color,0.,1.),1.);
 }`;
 
@@ -213,24 +188,20 @@ function loadImage(url) {
 
 export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true, alpha:false, depth:true, powerPreference:'high-performance'});
-  const [roomImage,depthImage,leatherImage,woodImage,opticsImage]=await Promise.all([
+  const [roomImage,depthImage,leatherImage]=await Promise.all([
     loadImage('objects/living-room-scene.webp'),
     loadImage('objects/living-room-depth.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/walnut-veneer.webp'),
-    loadImage('objects/zenit-cutout.webp'),
   ]);
-  if (!gl) return makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodImage,opticsImage);
-  const room=program(gl,vertexRoom,fragmentRoom,['position'],['photo','depth','cover','pan','push','phone']);
+  if (!gl) return makeSoftwareScene(canvas,roomImage,depthImage,leatherImage);
+  const room=program(gl,vertexRoom,fragmentRoom,['position'],['photo','depth','cover','pan','center','zoom','push','portrait','aspect','contact','shadow']);
   const camera=program(gl,vertexCamera,fragmentCamera,['position','normal','uv'],
-    ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','wood','contact','iris','environment','spin','optics','geometryOpacity','photoMix','photoAnchor','photoSize','photoRotation']);
+    ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','iris','environment']);
   const quad=buffer(gl,[-1,-1,1,-1,-1,1,1,1]);
   const photo=texture(gl,roomImage);
   const depth=texture(gl,depthImage);
   const leather=texture(gl,leatherImage);
-  const wood=texture(gl,woodImage);
-  const optics=texture(gl,opticsImage);
-  const parts=[...shelfParts(),...zenitParts()].map(part=>({
+  const parts=zenitParts().map(part=>({
     ...part,
     count:part.mesh.length/8,
     mesh:buffer(gl,part.mesh),
@@ -238,12 +209,10 @@ export async function makeOpeningScene(canvas) {
     base:shapeRotation(part.rotation || [0,0,0]),
   }));
   let width=0, height=0, pixelRatio=0;
-  let phone=0;
 
 
   function size(w,h) {
     width=w; height=h;
-    phone=w<=760 && h>w ? 1 : 0;
     pixelRatio=Math.min(window.devicePixelRatio || 1,1.65,Math.sqrt(2350000/(w*h)));
     canvas.width=Math.max(1,Math.round(w*pixelRatio));
     canvas.height=Math.max(1,Math.round(h*pixelRatio));
@@ -255,8 +224,7 @@ export async function makeOpeningScene(canvas) {
     if (w<1 || h<1 || gl.isContextLost()) return;
     if (w!==width || h!==height) size(w,h);
     const aspect=w/h, imageAspect=roomImage.width/roomImage.height;
-    const frame=sceneFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion},phone,imageAspect);
-    const pose=cameraPhotograph(frame,w,h);
+    const frame=sceneFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion},imageAspect);
     const {reveal}=frame;
 
     gl.disable(gl.DEPTH_TEST);
@@ -271,7 +239,12 @@ export async function makeOpeningScene(canvas) {
     gl.uniform2f(room.u.cover,frame.coverX,frame.coverY);
     gl.uniform2f(room.u.pan,frame.roomX,frame.roomY);
     gl.uniform1f(room.u.push,frame.push);
-    gl.uniform1f(room.u.phone,phone);
+    gl.uniform2f(room.u.center,frame.roomCenterX,frame.roomCenterY);
+    gl.uniform1f(room.u.zoom,frame.zoom);
+    gl.uniform1f(room.u.portrait,frame.portrait);
+    gl.uniform1f(room.u.aspect,aspect);
+    gl.uniform1f(room.u.contact,frame.seatShadow);
+    gl.uniform4fv(room.u.shadow,frame.shadow);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     gl.disableVertexAttribArray(room.a.position);
     if (reveal>.998) return frame;
@@ -282,19 +255,10 @@ export async function makeOpeningScene(canvas) {
     gl.uniformMatrix4fv(camera.u.project,false,perspective(aspect));
     gl.uniform1i(camera.u.labelMap,2);
     gl.uniform1i(camera.u.environment,0);
-    gl.uniform1i(camera.u.optics,3);
-    bindTexture(gl,3,optics);
     bindTexture(gl,2,leather);
     gl.uniform1f(camera.u.glint,frame.glint);
     gl.uniform1f(camera.u.iris,frame.close);
-    gl.uniform1f(camera.u.spin,frame.focusSpin);
-    gl.uniform1f(camera.u.contact,frame.seatShadow);
-    gl.uniform1f(camera.u.photoMix,pose.textureMix);
-    gl.uniform2f(camera.u.photoAnchor,pose.foot[0]*canvas.width/w,canvas.height-pose.foot[1]*canvas.height/h);
-    gl.uniform2f(camera.u.photoSize,1230*pose.scale*canvas.width/w,949*pose.scale*canvas.height/h);
-    gl.uniform2f(camera.u.photoRotation,Math.cos(pose.angle),Math.sin(pose.angle));
     for(const part of parts) {
-      if(part.shelf ? frame.shelfDrop>.995 : pose.opacity===1 && frame.geometryOpacity===0) continue;
       const {model, opening}=cameraPart(part,frame);
       gl.uniformMatrix4fv(camera.u.model,false,model);
       gl.uniform1f(camera.u.opening,opening);
@@ -304,10 +268,8 @@ export async function makeOpeningScene(canvas) {
       gl.uniform1f(camera.u.glass,part.glass?1:0);
       gl.uniform1f(camera.u.label,part.label?1:0);
       gl.uniform1f(camera.u.skin,part.skin?1:0);
-      gl.uniform1f(camera.u.wood,part.shelf?1:0);
       gl.uniform1f(camera.u.alloy,part.alloy??.27);
-      gl.uniform1f(camera.u.geometryOpacity,part.shelf ? 1 : frame.geometryOpacity);
-      bindTexture(gl,2,part.shelf ? wood : part.label??leather);
+      if(part.skin || part.label) bindTexture(gl,2,part.label??leather);
       gl.bindBuffer(gl.ARRAY_BUFFER,part.mesh);
       for(const [name,count,offset] of [['position',3,0],['normal',3,12],['uv',2,24]]) {
         gl.enableVertexAttribArray(camera.a[name]);

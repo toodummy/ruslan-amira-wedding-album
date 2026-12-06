@@ -35,79 +35,67 @@ function ease(start,end,value) {
   return t*t*(3-2*t);
 }
 
-function projectPoint(matrix, [x,y,z], width, height) {
-  const depth=-(matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14]);
-  const scale=height/(2*Math.tan(.34)*depth);
-  return [
-    width/2+scale*(matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12]),
-    height/2-scale*(matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13]),
-  ];
-}
+// The free end of the cabinet's book shelf in the room image and depth map.
+const cabinet = { x:455/1673, y:1-548/940, depth:.40, cameraWidth:92/1673 };
 
-export function cameraPhotograph(frame, width, height) {
-  // These landmarks register the reference photograph to the shelf and the hot shoe.
-  const photoFoot=[542,944], photoShoe=[690,5];
-  const foot=projectPoint(frame.root,[-.07,-1.080,1.41],width,height);
-  const shoe=projectPoint(frame.root,[.07,1.61,-.075],width,height);
-  const dx=shoe[0]-foot[0], dy=foot[1]-shoe[1];
-  const photoDx=photoShoe[0]-photoFoot[0], photoDy=photoFoot[1]-photoShoe[1];
+export function sceneFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}, imageAspect) {
+  const aspect=w/h, fov=Math.tan(.34);
+  const portrait=1-ease(.64,.97,aspect);
+  const lift=ease(.015,.26,p);
+  const pull=ease(.04,.56,p);
+  const orbit=ease(.24,.64,p);
+  const reset=ease(.55,.88,p);
+  const approach=ease(.57,.90,p);
+  const reveal=ease(.77,.98,p);
+  const stableTime=motion ? time : 0;
+
+  const coverX=Math.min(1,aspect/imageAspect), coverY=Math.min(1,imageAspect/aspect);
+  const roomCenterX=.487-.216*portrait+.16*portrait*pull;
+  const roomCenterY=.49;
+  const roomX=.062*orbit-.030*reset+x*(.010+.016*lift);
+  const roomY=-.027*orbit+.017*reset+y*(.007+.012*lift);
+  const push=.08*lift+.14*orbit+.37*approach;
+  const zoom=1.075+push*.20;
+  const cabinetScale=zoom/(1+cabinet.depth*push*.11);
+  const parallax=.18+.92*cabinet.depth;
+  const shelfX=.5+(cabinet.x-roomCenterX-roomX*parallax)*cabinetScale/coverX;
+  const shelfY=.5+(cabinet.y-roomCenterY-roomY*parallax)*cabinetScale/coverY;
+  const restWidth=w*cabinet.cameraWidth*1.075/coverX;
+
+  const closeWidth=portrait>.5 ? Math.min(w*.73,400) : Math.min(w*.39,635);
+  const restDistance=1.72*h/(restWidth*fov)+.55;
+  const closeDistance=1.72*h/(closeWidth*fov)+.55;
+  const distance=restDistance*Math.pow(closeDistance/restDistance,pull)/(1+.16*orbit+.70*approach);
+  const drift=ease(.035,.49,p);
+  const aimX=shelfX+(.5-shelfX)*drift;
+  const aimY=shelfY+(.5-shelfY)*drift+.044*lift*(1-reset);
+  const yaw=-.15+.93*orbit-.78*reset+lift*x*.10;
+  const pitch=.13+.41*orbit-.54*reset+lift*(-y*.08+Math.sin(stableTime*.58)*.017);
+  const roll=.25-.41*orbit+.16*reset+x*.021*lift;
+  const orientation=[rotationZ(roll),rotationY(yaw),rotationX(pitch)].reduce(multiply);
+  const supportX=orientation[4]*-1.078+orientation[8]*.38;
+  const supportY=orientation[5]*-1.078+orientation[9]*.38;
+  const supportZ=orientation[6]*-1.078+orientation[10]*.38;
+  const grounded=1-lift;
+  const anchorDepth=distance-supportZ*grounded;
+  const tx=(aimX-.5)*2*fov*aspect*anchorDepth-supportX*grounded;
+  const ty=(aimY-.5)*2*fov*anchorDepth-supportY*grounded;
+  const root=multiply(translate(tx,ty,-distance),orientation);
+  const shadowWidth=cabinet.cameraWidth*cabinetScale/coverX;
+  const shadow=[shelfX,shelfY,shadowWidth*.53,shadowWidth*aspect*.13];
+  const seatShadow=1-ease(.015,.16,p);
+  const turn=ease(.26,.76,p);
+  const focusSpin=2.65*turn+Math.sin(stableTime*.9)*.030*lift;
+  const close=ease(.67,.84,p);
+
   return {
-    foot,
-    scale:Math.hypot(dx,dy)/Math.hypot(photoDx,photoDy),
-    angle:Math.atan2(dx,dy)-Math.atan2(photoDx,photoDy),
-    origin:[photoFoot[0]/1230*100,photoFoot[1]/949*100],
-    opacity:1-ease(.22,.325,frame.p),
-    textureMix:1-ease(.325,.44,frame.p),
+    aspect, portrait, orbit, reveal, coverX, coverY,
+    roomCenterX, roomCenterY, zoom, roomX, roomY, push, shadow, seatShadow,
+    glint:p*4.3, root, turn, focusSpin, close, p, approach,
   };
 }
-
-export function sceneFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}, phone, imageAspect) {
-    const aspect=w/h, rootFov=Math.tan(.34);
-    const rise=ease(.025,.31,p);
-    const orbit=ease(.14,.58,p);
-    const reset=ease(.49,.87,p);
-    const approach=ease(.53,.89,p);
-    const reveal=ease(.77,.98,p);
-    const orbitPan=.078*orbit-.055*reset;
-    const stableTime=motion ? time : 0;
-
-    const desiredWidth=phone ? Math.min(w*.73,400) : Math.min(Math.max(w*.39,285),635);
-    const baseDistance=1.72*h/(desiredWidth*rootFov)+.55;
-    const distance=baseDistance/(1+.18*orbit+.58*approach);
-    const slide=1-ease(.09,.75,p);
-    const restX=(phone ? .06 : .43)*baseDistance*rootFov*aspect;
-    const restY=(phone ? -.23 : -.10)*baseDistance*rootFov;
-    const restYaw=-.47;
-    const restPitch=.22;
-    const tx=restX*slide;
-    const ty=restY*(1-rise)+.30*rise*(1-reset);
-    const yaw=restYaw+1.18*orbit-.71*reset+rise*(x*.12+Math.sin(stableTime*.8)*.033);
-    const pitch=restPitch+.40*orbit-.65*reset+rise*(-y*.10+Math.sin(stableTime*.58)*.02);
-    const roll=.075*rise-.25*orbit+.175*reset+x*.027*rise;
-    const root= [
-      rotationZ(roll),rotationY(yaw),rotationX(pitch),translate(.07*rise,.11*rise,-.75*rise),
-    ].reduce(multiply,translate(tx,ty,-distance));
-    const shelfDrop=ease(.04,.55,p);
-    const shelfRoot=[
-      rotationY(restYaw+.11*shelfDrop),rotationX(restPitch),
-    ].reduce(multiply,translate(restX-.45*shelfDrop,restY-1.72*baseDistance*rootFov*shelfDrop,-baseDistance));
-    const turn=ease(.18,.74,p);
-    const focusSpin=2.65*turn+Math.sin(stableTime*.9)*.030*rise;
-    const close=ease(.67,.84,p);
-
-    return {
-      aspect, phone, orbit, reveal, orbitPan,
-      coverX:Math.min(1,aspect/imageAspect), coverY:Math.min(1,imageAspect/aspect),
-      roomX:orbitPan+x*.032, roomY:-.031*orbit+.018*reset+y*.019,
-      push:.14*orbit+.37*approach, glint:p*4.3,
-      root, shelfRoot, shelfDrop, seatShadow:1-ease(.035,.29,p), rise,
-      geometryOpacity:ease(.29,.325,p),
-      turn, focusSpin, close, p, approach,
-    };
-}
 export function cameraPart(part, frame) {
-    const {root, shelfRoot, turn, focusSpin, close, p, orbit, approach}=frame;
-      if (part.shelf) return {model:multiply(shelfRoot,part.base),opening:0};
+    const {root, turn, focusSpin, close, p, orbit, approach}=frame;
       let [px,py,pz]=part.position;
       let spin=0;
       let opening=0;
