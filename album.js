@@ -36,7 +36,7 @@ const text = {
     editionsLabel: "Photo edition",
     editions: {
       original: { name: "Original crop", note: "The original print, straightened and cropped to the photograph." },
-      restored: { name: "Restored", note: "Dust and grain reduced. Original faces and framing preserved." },
+      restored: { name: "Restored", note: "Visible print damage repaired. Original tones and details preserved." },
       color: { name: "Restored in color", note: "A restrained, interpretive colorization of the restored print." },
       couple: { name: "Couple only", note: "Guests removed from the original ceremony setting." },
       "couple-color": { name: "Couple in color", note: "The couple-only portrait with interpretive color." },
@@ -77,7 +77,7 @@ const text = {
     editionsLabel: "Версия снимка",
     editions: {
       original: { name: "Оригинал", note: "Исходный снимок выровнен и обрезан по краям фотографии." },
-      restored: { name: "Ретушь", note: "Убраны пыль и часть зерна. Лица и кадрирование сохранены." },
+      restored: { name: "Ретушь", note: "Убраны заметные дефекты отпечатка. Сохранены исходные тона и детали." },
       color: { name: "Ретушь в цвете", note: "Версия восстановленного снимка с воссозданными цветами." },
       couple: { name: "Только молодожёны", note: "Из кадра убраны гости." },
       "couple-color": { name: "Молодожёны в цвете", note: "Портрет молодожёнов с воссозданными цветами." },
@@ -171,8 +171,13 @@ function updateLanguage(language) {
   render();
 }
 
+function editionVersion(key) {
+  if (key === "restored") return "?v=gentle-restoration";
+  return editions[key].portrait ? "?v=ceremony" : "";
+}
+
 function preview(photo, key) {
-  return `previews/${photo.id}-${key}.webp${editions[key].portrait ? "?v=ceremony" : ""}`;
+  return `previews/${photo.id}-${key}.webp${editionVersion(key)}`;
 }
 
 function setSplit() {
@@ -205,7 +210,7 @@ function render() {
   const size = downloadKey === "original" ? photo.original : copy.longEdge;
   editionTitle.textContent = comparing ? copy.comparisonTitle : `${edition.name} · ${size} JPEG`;
   editionNote.textContent = comparing ? copy.comparisonGuide : edition.note;
-  download.href = `editions/${photo.id}-${downloadKey}.jpg${editions[downloadKey].portrait ? "?v=ceremony" : ""}`;
+  download.href = `editions/${photo.id}-${downloadKey}.jpg${editionVersion(downloadKey)}`;
   download.download = `${photo.id}-${photo.slug}-${downloadKey}.jpg`;
   download.textContent = comparing ? copy.downloadRestored : copy.download;
 }
