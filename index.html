@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ruslan and Amira’s wedding album, with original prints, restorations and color editions.">
+  <meta name="theme-color" content="#e9dcc0">
+  <title>Ruslan &amp; Amira — Wedding Album</title>
+  <link rel="stylesheet" href="album.css">
+  <link rel="stylesheet" href="opening.css?v=3d">
+  <script type="module" src="opening.js?v=3d"></script>
+  <script defer src="album.js?v=ceremony"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap topbar">
+      <a class="wordmark" href="#top"><span class="reel" aria-hidden="true">✹</span><span>THE FAMILY<br>PHOTO ARCHIVE</span></a>
+      <nav aria-label="Main"><a href="#prints">The prints</a></nav>
+      <span class="collection">WEDDING COLLECTION</span>
+    </div>
+  </header>
+  <main id="top">
+    <section class="opening" aria-labelledby="title">
+      <div class="opening-stage">
+        <div class="opening-set" aria-hidden="true">
+          <img class="opening-room" src="objects/living-room-scene.webp" alt="" width="1673" height="940" fetchpriority="high">
+          <div class="opening-light"></div>
+          <div class="opening-camera">
+            <img src="objects/zenit-cutout.webp" alt="" width="1230" height="949" fetchpriority="high">
+          </div>
+          <canvas class="opening-3d"></canvas>
+          <div class="opening-screen">
+            <img src="previews/03-restored.webp" alt="" width="1370" height="968">
+          </div>
+          <div class="opening-grain"></div>
+        </div>
+        <div class="opening-layout wrap">
+          <div class="opening-copy">
+            <p class="eyebrow"><span aria-hidden="true"></span> From the family archive</p>
+            <h1 id="title">Ruslan<br><em>&amp; Amira</em></h1>
+            <p class="opening-intro">Three wedding photographs in five editions, from the original prints to restored portraits in color.</p>
+          </div>
+          <div class="opening-controls">
+            <div class="opening-guide">
+              <span class="opening-meter" aria-hidden="true"></span>
+              <span>Scroll to look through the lens</span>
+            </div>
+            <a class="button opening-link" href="#prints">Open the album</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="rule" aria-hidden="true"></div>
+    <section class="archive wrap" id="prints" aria-labelledby="prints-title">
+      <div class="section-heading">
+        <h2 id="prints-title">The prints</h2>
+        <p>Choose a photograph and an edition to view or download.</p>
+      </div>
+      <div class="archive-layout">
+        <nav class="contact-sheet" aria-label="Wedding photographs">
+          <button type="button" class="photo-choice" data-photo="0" aria-pressed="true"><img src="previews/01-thumb.webp" alt="" width="90" height="103"><span><small>FRAME 01</small>The ceremony</span></button>
+          <button type="button" class="photo-choice" data-photo="1" aria-pressed="false"><img src="previews/02-thumb.webp" alt="" width="90" height="103"><span><small>FRAME 02</small>Arm in arm</span></button>
+          <button type="button" class="photo-choice" data-photo="2" aria-pressed="false"><img src="previews/03-thumb.webp" alt="" width="90" height="103"><span><small>FRAME 03</small>The wedding party</span></button>
+        </nav>
+
+        <div class="workbench" aria-label="Selected photograph">
+          <div class="workbench-top"><h3 id="photo-title">The ceremony</h3><span id="photo-number">FRAME 01 / 03</span></div>
+          <div class="editions" aria-label="Photo edition">
+            <button type="button" data-edition="original" aria-pressed="false">Original crop</button>
+            <button type="button" data-edition="restored" aria-pressed="true">Restored</button>
+            <button type="button" data-edition="color" aria-pressed="false">Restored in color</button>
+            <button type="button" data-edition="couple" aria-pressed="false">Couple only</button>
+            <button type="button" data-edition="couple-color" aria-pressed="false">Couple in color</button>
+          </div>
+          <div class="viewer">
+            <div class="mat" id="mat">
+              <img id="shown" class="displayed-photo" src="previews/01-restored.webp" alt="Restored photograph of the bride and groom at the ceremony">
+              <img id="after" class="displayed-photo after" src="previews/01-restored.webp" alt="" hidden>
+              <div id="overlay" class="overlay" hidden>
+                <span class="before-label">Original crop</span><span class="after-label">Restored</span>
+                <span class="divider" aria-hidden="true"><i>‹ ›</i></span>
+                <input id="split" type="range" min="0" max="100" value="50" aria-label="Retouching comparison" aria-valuetext="50% original crop, 50% restored">
+              </div>
+            </div>
+          </div>
+          <div class="workbench-bottom">
+            <div class="edition-copy" aria-live="polite">
+              <p id="edition-title">Restored <span>·</span> 4K JPEG</p>
+              <p id="edition-note">Dust and grain reduced. Original faces and framing preserved.</p>
+            </div>
+            <div class="controls">
+              <button type="button" class="compare-button" id="compare" aria-pressed="false">Compare retouching</button>
+              <a class="button download" id="download" href="editions/01-restored.jpg" download="01-the-ceremony-restored.jpg">Download JPEG</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><a class="wordmark" href="#top"><span class="reel" aria-hidden="true">✹</span><span>THE FAMILY<br>PHOTO ARCHIVE</span></a></footer>
+</body>
+</html>
