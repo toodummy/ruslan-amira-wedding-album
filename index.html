@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ru" data-language="ru" data-theme="dark">
+<html lang="ru" data-language="ru" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Свадебный альбом Руслана и Амиры. Оригинальные снимки, ретушь и цветные версии.">
-  <meta name="theme-color" content="#201813">
+  <meta name="theme-color" content="#e9dcc0">
   <title>Руслан и Амира — Свадебный альбом</title>
   <script>
     {
@@ -20,7 +20,7 @@
         return choices[0];
       };
       root.dataset.language = preference("lang", ["ru", "en"]);
-      root.dataset.theme = preference("theme", ["dark", "light"]);
+      root.dataset.theme = preference("theme", ["light", "dark"]);
     }
   </script>
   <link rel="stylesheet" href="album.css?v=page-turn">
@@ -35,7 +35,7 @@
       <nav aria-label="Основная навигация" data-label="mainNavigation"><a href="#prints" data-copy="prints">Фотографии</a></nav>
       <div class="site-preferences">
         <button type="button" id="language-switch" lang="en" aria-label="Switch to English" hidden>EN</button>
-        <button type="button" id="theme-switch" aria-label="Тёмная тема" aria-pressed="true" hidden>
+        <button type="button" id="theme-switch" aria-label="Тёмная тема" aria-pressed="false" hidden>
           <span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☼</span>
         </button>
       </div>
