@@ -1,5 +1,5 @@
 import { shelfParts, zenitParts } from './zenit-model.js?v=shelf';
-import { cameraPart, sceneFrame, shapeRotation } from './opening-motion.js?v=shelf';
+import { cameraPart, cameraPhotograph, sceneFrame, shapeRotation } from './opening-motion.js?v=photo-opening';
 
 const clamp = (x,min=0,max=1) => Math.min(max,Math.max(min,x));
 const scaleZ = Math.tan(.34);
@@ -52,7 +52,7 @@ function projectPart(part, model, opening, width, height) {
   }
 }
 
-function rasterize(part, pixels, zbuffer, width, height, frame) {
+function rasterize(part, pixels, zbuffer, width, height, frame, coverage) {
   const object=part.projected;
   const label=part.label;
   const map=label??part.skin??part.wood;
@@ -144,6 +144,7 @@ function rasterize(part, pixels, zbuffer, width, height, frame) {
           pixels[pointer+2]=blue*finish+specular*.85+enamel;
         }
         zbuffer[pixel]=depth;
+        if(coverage) coverage[pixel]=1;
       }
     }
   }
@@ -175,6 +176,30 @@ function renderRoom(frame, width, height, photo, depth, pixels, lights) {
   }
 }
 
+function applyCameraPhotograph(pixels, background, coverage, optics, pose, opacity, width, height, displayW, displayH) {
+  const c=Math.cos(pose.angle), s=Math.sin(pose.angle);
+  const dxScale=displayW/width, dyScale=displayH/height;
+  const [anchorX,anchorY]=pose.foot;
+  for(let y=0,index=0;y<height;y++) {
+    const dy=(y+.5)*dyScale-anchorY;
+    for(let x=0;x<width;x++,index++) {
+      if(!coverage[index]) continue;
+      const dx=(x+.5)*dxScale-anchorX;
+      const sx=542+(c*dx+s*dy)/pose.scale;
+      const sy=944+(-s*dx+c*dy)/pose.scale;
+      const within=sx>=0 && sx<optics.width && sy>=0 && sy<optics.height;
+      const from=within?(Math.floor(sy)*optics.width+Math.floor(sx))*4:0;
+      const surface=within?pose.textureMix*optics.data[from+3]/255:0;
+      const solid=Math.max(opacity,surface);
+      for(let offset=0;offset<3;offset++) {
+        const i=index*4+offset;
+        const shade=pixels[i]+(optics.data[from+offset]*.96-pixels[i])*surface;
+        pixels[i]=background[i]+(shade-background[i])*solid;
+      }
+    }
+  }
+}
+
 export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodImage,opticsImage) {
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx) return null;
@@ -191,7 +216,7 @@ export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodI
     projected:new Float32Array(part.mesh.length/8*10),
   }));
   let width=0,height=0,displayW=0,displayH=0,phone=0;
-  let image,zbuffer,lights;
+  let image,zbuffer,lights,background,coverage;
 
   function resize(w,h) {
     displayW=w;
@@ -201,6 +226,8 @@ export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodI
     width=canvas.width=Math.max(1,Math.floor(w*resolution));
     height=canvas.height=Math.max(1,Math.floor(h*resolution));
     image=ctx.createImageData(width,height);
+    background=new Uint8ClampedArray(image.data.length);
+    coverage=new Uint8Array(width*height);
     zbuffer=new Float32Array(width*height);
     lights=new Float32Array(width*height);
     for(let y=0,i=0;y<height;y++) {
@@ -223,14 +250,27 @@ export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodI
     const frame=sceneFrame(state,phone,photoAspect);
     renderRoom(frame,width,height,photo,depth,image.data,lights);
     if(frame.reveal<.998) {
+      const opacity=frame.geometryOpacity;
+      const pose=cameraPhotograph(frame,state.w,state.h);
+      const composite=pose.opacity<1 && pose.textureMix>0;
+      let blendPending=composite;
       zbuffer.fill(0);
+      if(composite) coverage.fill(0);
       for(const part of parts) {
-        if(part.shelf && frame.shelfDrop>.995) continue;
+        if(part.shelf ? frame.shelfDrop>.995 : !composite && opacity===0) continue;
+        if(!part.shelf && blendPending) {
+          background.set(image.data);
+          blendPending=false;
+        }
         const {model,opening}=cameraPart(part,frame);
         projectPart(part,model,opening,width,height);
-        rasterize(part,image.data,zbuffer,width,height,frame);
+        rasterize(part,image.data,zbuffer,width,height,frame,composite && !part.shelf ? coverage : null);
+      }
+      if(composite) {
+        applyCameraPhotograph(image.data,background,coverage,optics,pose,opacity,width,height,state.w,state.h);
       }
     }
     ctx.putImageData(image,0,0);
+    return frame;
   };
 }

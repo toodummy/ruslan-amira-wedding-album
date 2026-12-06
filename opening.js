@@ -1,8 +1,10 @@
-import { makeOpeningScene } from './opening-scene.js?v=shelf';
+import { makeOpeningScene } from './opening-scene.js?v=photo-opening';
+import { cameraPhotograph } from './opening-motion.js?v=photo-opening';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
 const canvas = opening.querySelector('.opening-3d');
+const photograph = opening.querySelector('.opening-camera');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hasFinePointer = window.matchMedia('(pointer: fine)');
 
@@ -52,12 +54,24 @@ function drawOpening(time) {
   if (drawScene && visible && (needsDraw || moved || (idle && time-lastDraw>30))) {
     pointerX += (targetX-pointerX)*.12;
     pointerY += (targetY-pointerY)*.12;
-    drawScene({
+    const scene = drawScene({
       w:width,h:height,progress,
       pointerX:motion.matches ? 0 : pointerX,
       pointerY:motion.matches ? 0 : pointerY,
       time:time/1000,motion:!motion.matches,
     });
+    if (scene) {
+      const pose = cameraPhotograph(scene,width,height);
+      photograph.style.setProperty('--photo-alpha',pose.opacity);
+      if (pose.opacity > 0) {
+        photograph.style.setProperty('--photo-x',`${pose.foot[0]}px`);
+        photograph.style.setProperty('--photo-y',`${pose.foot[1]}px`);
+        photograph.style.setProperty('--photo-angle',`${pose.angle}rad`);
+        photograph.style.setProperty('--photo-width',`${pose.scale*1230}px`);
+        photograph.style.setProperty('--photo-origin',`${-pose.origin[0]}%, ${-pose.origin[1]}%`);
+      }
+      opening.classList.add('has-3d');
+    }
     needsDraw=false;
     lastDraw=time;
   }
@@ -87,7 +101,6 @@ async function startScene() {
     const next=await makeOpeningScene(canvas);
     if (!next) return;
     drawScene=next;
-    opening.classList.add('has-3d');
     measureOpening();
   } catch (error) {
     console.warn('Using the still image for the opening scene.',error);

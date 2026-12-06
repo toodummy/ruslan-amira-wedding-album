@@ -35,6 +35,32 @@ function ease(start,end,value) {
   return t*t*(3-2*t);
 }
 
+function projectPoint(matrix, [x,y,z], width, height) {
+  const depth=-(matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14]);
+  const scale=height/(2*Math.tan(.34)*depth);
+  return [
+    width/2+scale*(matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12]),
+    height/2-scale*(matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13]),
+  ];
+}
+
+export function cameraPhotograph(frame, width, height) {
+  // These landmarks register the reference photograph to the shelf and the hot shoe.
+  const photoFoot=[542,944], photoShoe=[690,5];
+  const foot=projectPoint(frame.root,[-.07,-1.080,1.41],width,height);
+  const shoe=projectPoint(frame.root,[.07,1.61,-.075],width,height);
+  const dx=shoe[0]-foot[0], dy=foot[1]-shoe[1];
+  const photoDx=photoShoe[0]-photoFoot[0], photoDy=photoFoot[1]-photoShoe[1];
+  return {
+    foot,
+    scale:Math.hypot(dx,dy)/Math.hypot(photoDx,photoDy),
+    angle:Math.atan2(dx,dy)-Math.atan2(photoDx,photoDy),
+    origin:[photoFoot[0]/1230*100,photoFoot[1]/949*100],
+    opacity:1-ease(.22,.325,frame.p),
+    textureMix:1-ease(.325,.44,frame.p),
+  };
+}
+
 export function sceneFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}, phone, imageAspect) {
     const aspect=w/h, rootFov=Math.tan(.34);
     const rise=ease(.025,.31,p);
@@ -75,6 +101,7 @@ export function sceneFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}, p
       roomX:orbitPan+x*.032, roomY:-.031*orbit+.018*reset+y*.019,
       push:.14*orbit+.37*approach, glint:p*4.3,
       root, shelfRoot, shelfDrop, seatShadow:1-ease(.035,.29,p), rise,
+      geometryOpacity:ease(.29,.325,p),
       turn, focusSpin, close, p, approach,
     };
 }

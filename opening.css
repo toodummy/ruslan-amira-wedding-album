@@ -76,7 +76,14 @@
 }
 .opening-3d { display: block; width: 100%; height: 100%; visibility: hidden; }
 .has-3d .opening-3d { visibility: visible; }
-.has-3d :is(.opening-room, .opening-light, .opening-shelf, .opening-camera) { visibility: hidden; }
+.has-3d :is(.opening-room, .opening-light, .opening-shelf) { visibility: hidden; }
+.has-3d .opening-camera {
+  inset: var(--photo-y) auto auto var(--photo-x);
+  width: var(--photo-width);
+  opacity: var(--photo-alpha, 1);
+  transform-origin: top left;
+  transform: rotate(var(--photo-angle)) translate(var(--photo-origin));
+}
 
 .opening-camera img {
   width: 100%;
