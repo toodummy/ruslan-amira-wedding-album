@@ -112,6 +112,10 @@ const overlay = document.querySelector("#overlay");
 const split = document.querySelector("#split");
 const compare = document.querySelector("#compare");
 const download = document.querySelector("#download");
+const album = document.querySelector(".archive-layout");
+const workbench = document.querySelector(".workbench");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const stackedPages = matchMedia("(max-width: 820px)");
 const root = document.documentElement;
 const languageSwitch = document.querySelector("#language-switch");
 const themeSwitch = document.querySelector("#theme-switch");
@@ -122,6 +126,8 @@ let photoIndex = 0;
 let editionKey = "couple-color";
 let comparing = false;
 let copy = text.en;
+let selectionRequest = 0;
+let endPageTurn;
 
 function savePreference(key, value) {
   try {
@@ -204,15 +210,129 @@ function render() {
   download.textContent = comparing ? copy.downloadRestored : copy.download;
 }
 
-photoButtons.forEach((button, index) => {
-  button.addEventListener("click", () => {
+function pageElement(className, parent) {
+  const element = document.createElement("div");
+  element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function snapshotPage() {
+  const page = workbench.cloneNode(true);
+  for (const element of page.querySelectorAll("[id]")) element.removeAttribute("id");
+  return page;
+}
+
+function warmPage(index, edition, comparison) {
+  const photo = photos[index];
+  const sources = comparison ? ["original", "restored"] : [edition];
+  const imagesReady = Promise.all(sources.map(key => {
+    const image = new Image();
+    image.src = preview(photo, key);
+    return image.decode();
+  })).then(() => true, () => false);
+  let timer;
+  const waitLimit = new Promise(resolve => { timer = setTimeout(() => resolve(false), 260); });
+  return Promise.race([imagesReady, waitLimit]).finally(() => clearTimeout(timer));
+}
+
+function turnPage(index, backwards) {
+  const top = workbench.offsetTop;
+  const left = workbench.offsetLeft;
+  const width = workbench.offsetWidth;
+  const oldHeight = workbench.offsetHeight;
+  const outgoing = snapshotPage();
+  photoIndex = index;
+  render();
+
+  const height = Math.max(oldHeight, workbench.offsetHeight);
+  workbench.style.minHeight = `${height}px`;
+  const stage = pageElement("page-turn-stage", album);
+  stage.inert = true;
+  stage.setAttribute("aria-hidden", "true");
+  const scene = pageElement("page-turn-scene", stage);
+  scene.style.setProperty("--page-width", `${width}px`);
+  scene.style.setProperty("--page-height", `${height}px`);
+  scene.style.top = `${top}px`;
+  scene.style.left = `${left}px`;
+  if (backwards) pageElement("page-turn-backing", scene).append(outgoing);
+
+  const shadow = pageElement("page-turn-shadow", scene);
+  const leaf = pageElement("turning-leaf", scene);
+  const base = pageElement("turning-panel", leaf);
+  const tip = pageElement("turning-panel turning-panel-tip", leaf);
+  const face = backwards ? snapshotPage() : outgoing;
+  pageElement("turning-face turning-front", base).append(face);
+  pageElement("turning-face turning-back", base);
+  pageElement("turning-face turning-front", tip).append(face.cloneNode(true));
+  pageElement("turning-face turning-back", tip);
+
+  const stacked = stackedPages.matches;
+  const angle = value => `rotate${stacked ? "X" : "Y"}(${stacked ? value : -value}deg)`;
+  const timing = {
+    duration: 650, easing: "cubic-bezier(.34,.09,.22,1)",
+    direction: backwards ? "reverse" : "normal", fill: "both",
+  };
+  const flip = leaf.animate([
+    { transform: angle(0) },
+    { transform: angle(47), offset: .38 },
+    { transform: angle(125), offset: .69 },
+    { transform: angle(177) },
+  ], timing);
+  const animations = [
+    flip,
+    tip.animate([
+      { transform: angle(0) },
+      { transform: angle(33), offset: .31 },
+      { transform: angle(16), offset: .66 },
+      { transform: angle(0) },
+    ], timing),
+    shadow.animate([{ opacity: 0 }, { opacity: .76, offset: .42 }, { opacity: 0 }], timing),
+  ];
+  if (!backwards) {
+    animations.push(scene.animate([{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }], timing));
+  }
+  const finish = () => {
+    if (endPageTurn !== finish) return;
+    endPageTurn = undefined;
+    clearTimeout(cleanupTimer);
+    stage.remove();
+    workbench.style.removeProperty("min-height");
+    for (const animation of animations) animation.cancel();
+  };
+  endPageTurn = finish;
+  const cleanupTimer = setTimeout(finish, timing.duration + 200);
+  flip.finished.then(finish, finish);
+}
+
+async function selectPhoto(index) {
+  const request = ++selectionRequest;
+  endPageTurn?.();
+  if (index === photoIndex) return;
+  if (reducedMotion.matches || !workbench.animate) {
     photoIndex = index;
     render();
-  });
+    return;
+  }
+  const edition = editionKey;
+  const comparison = comparing;
+  const ready = await warmPage(index, edition, comparison);
+  if (request !== selectionRequest) return;
+  if (reducedMotion.matches) {
+    photoIndex = index;
+    render();
+    return;
+  }
+  turnPage(index, index < photoIndex && ready && edition === editionKey && comparison === comparing);
+}
+
+photoButtons.forEach((button, index) => {
+  button.addEventListener("click", () => selectPhoto(index));
 });
 
 editionButtons.forEach(button => {
   button.addEventListener("click", () => {
+    endPageTurn?.();
     editionKey = button.dataset.edition;
     comparing = false;
     render();
@@ -220,6 +340,7 @@ editionButtons.forEach(button => {
 });
 
 compare.addEventListener("click", () => {
+  endPageTurn?.();
   comparing = !comparing;
   if (comparing) {
     split.value = "50";
@@ -252,12 +373,14 @@ overlay.addEventListener("lostpointercapture", () => {
 });
 
 languageSwitch.addEventListener("click", () => {
+  endPageTurn?.();
   const language = copy.language.lang;
   updateLanguage(language);
   savePreference("lang", language);
 });
 
 themeSwitch.addEventListener("click", () => {
+  endPageTurn?.();
   const theme = root.dataset.theme === "dark" ? "light" : "dark";
   root.dataset.theme = theme;
   updateThemeControl();
@@ -267,3 +390,5 @@ themeSwitch.addEventListener("click", () => {
 updateLanguage(root.dataset.language === "ru" ? "ru" : "en");
 languageSwitch.hidden = false;
 themeSwitch.hidden = false;
+window.addEventListener("resize", () => endPageTurn?.());
+reducedMotion.addEventListener("change", () => endPageTurn?.());
