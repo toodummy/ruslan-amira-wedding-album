@@ -88,7 +88,7 @@
   letter-spacing: .13em;
   text-transform: uppercase;
 }
-.opening .eyebrow span {
+.opening .eyebrow-mark {
   width: 23px;
   height: 7px;
   background: repeating-linear-gradient(90deg, #d89458 0 3px, transparent 3px 5px);
@@ -98,6 +98,7 @@
   letter-spacing: -.072em;
 }
 .opening h1 em { font-weight: inherit; color: #efb479; }
+.opening h1:lang(ru) { letter-spacing: -.055em; }
 .opening-intro { max-width: 35ch; margin-top: clamp(14px, 3svh, 26px); color: #f0dfc7; }
 .opening-controls {
   position: absolute;
@@ -130,6 +131,8 @@
   pointer-events: auto;
 }
 .opening-link:hover { background: #ffeed0; }
+:root[data-theme="dark"] .opening-link { background: #271b14; color: #ffe3c3; }
+:root[data-theme="dark"] .opening-link:hover { background: #452e20; }
 @media (max-aspect-ratio: 9/10) {
   .opening-room { object-position: 20% center; }
   .opening-light {
