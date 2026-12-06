@@ -6,10 +6,10 @@
   <meta name="description" content="Ruslan and Amira’s wedding album, with original prints, restorations and color editions.">
   <meta name="theme-color" content="#e9dcc0">
   <title>Ruslan &amp; Amira — Wedding Album</title>
-  <link rel="stylesheet" href="album.css">
-  <link rel="stylesheet" href="opening.css?v=3d">
+  <link rel="stylesheet" href="album.css?v=couple-first">
+  <link rel="stylesheet" href="opening.css?v=couple-first">
   <script type="module" src="opening.js?v=3d"></script>
-  <script defer src="album.js?v=ceremony"></script>
+  <script defer src="album.js?v=couple-first"></script>
 </head>
 <body>
   <header class="masthead">
@@ -30,7 +30,7 @@
           </div>
           <canvas class="opening-3d"></canvas>
           <div class="opening-screen">
-            <img src="previews/03-restored.webp" alt="" width="1370" height="968">
+            <img src="previews/01-couple-color.webp?v=ceremony" alt="" width="1280" height="1460">
           </div>
           <div class="opening-grain"></div>
         </div>
@@ -67,14 +67,14 @@
           <div class="workbench-top"><h3 id="photo-title">The ceremony</h3><span id="photo-number">FRAME 01 / 03</span></div>
           <div class="editions" aria-label="Photo edition">
             <button type="button" data-edition="original" aria-pressed="false">Original crop</button>
-            <button type="button" data-edition="restored" aria-pressed="true">Restored</button>
+            <button type="button" data-edition="restored" aria-pressed="false">Restored</button>
             <button type="button" data-edition="color" aria-pressed="false">Restored in color</button>
             <button type="button" data-edition="couple" aria-pressed="false">Couple only</button>
-            <button type="button" data-edition="couple-color" aria-pressed="false">Couple in color</button>
+            <button type="button" data-edition="couple-color" aria-pressed="true">Couple in color</button>
           </div>
           <div class="viewer">
             <div class="mat" id="mat">
-              <img id="shown" class="displayed-photo" src="previews/01-restored.webp" alt="Restored photograph of the bride and groom at the ceremony">
+              <img id="shown" class="displayed-photo" src="previews/01-couple-color.webp?v=ceremony" alt="The ceremony, couple in color">
               <img id="after" class="displayed-photo after" src="previews/01-restored.webp" alt="" hidden>
               <div id="overlay" class="overlay" hidden>
                 <span class="before-label">Original crop</span><span class="after-label">Restored</span>
@@ -85,12 +85,12 @@
           </div>
           <div class="workbench-bottom">
             <div class="edition-copy" aria-live="polite">
-              <p id="edition-title">Restored <span>·</span> 4K JPEG</p>
-              <p id="edition-note">Dust and grain reduced. Original faces and framing preserved.</p>
+              <p id="edition-title">Couple in color <span>·</span> 4K long edge JPEG</p>
+              <p id="edition-note">The couple-only portrait with interpretive color.</p>
             </div>
             <div class="controls">
               <button type="button" class="compare-button" id="compare" aria-pressed="false">Compare retouching</button>
-              <a class="button download" id="download" href="editions/01-restored.jpg" download="01-the-ceremony-restored.jpg">Download JPEG</a>
+              <a class="button download" id="download" href="editions/01-couple-color.jpg?v=ceremony" download="01-the-ceremony-couple-color.jpg">Download JPEG</a>
             </div>
           </div>
         </div>

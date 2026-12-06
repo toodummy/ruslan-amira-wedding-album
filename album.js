@@ -29,7 +29,7 @@ const compare = document.querySelector("#compare");
 const download = document.querySelector("#download");
 
 let photoIndex = 0;
-let editionKey = "restored";
+let editionKey = "couple-color";
 let comparing = false;
 
 function preview(photo, key) {

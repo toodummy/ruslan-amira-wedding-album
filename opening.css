@@ -64,7 +64,7 @@
   clip-path: circle(var(--iris) at 50% 50%);
 }
 .opening-screen img {
-  width: min(82vw, calc(69svh * 1.415), 900px);
+  width: min(82vw, calc(69svh * 1280 / 1460), 900px);
   height: auto;
   padding: clamp(5px, .7vw, 10px);
   background: #eee0be;
