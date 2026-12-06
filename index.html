@@ -23,7 +23,7 @@
       root.dataset.theme = preference("theme", ["dark", "light"]);
     }
   </script>
-  <link rel="stylesheet" href="album.css?v=language-theme">
+  <link rel="stylesheet" href="album.css?v=mounted-prints">
   <link rel="stylesheet" href="opening.css?v=language-theme">
   <script type="module" src="opening.js?v=cabinet"></script>
   <script defer src="album.js?v=language-theme"></script>
@@ -77,9 +77,18 @@
       </div>
       <div class="archive-layout">
         <nav class="contact-sheet" aria-label="Свадебные фотографии" data-label="photosNavigation">
-          <button type="button" class="photo-choice" data-photo="0" aria-pressed="true"><img src="previews/01-thumb.webp" alt="" width="90" height="103"><span><small>КАДР 01</small><span data-photo-name>Церемония</span></span></button>
-          <button type="button" class="photo-choice" data-photo="1" aria-pressed="false"><img src="previews/02-thumb.webp" alt="" width="90" height="103"><span><small>КАДР 02</small><span data-photo-name>Под руку</span></span></button>
-          <button type="button" class="photo-choice" data-photo="2" aria-pressed="false"><img src="previews/03-thumb.webp" alt="" width="90" height="103"><span><small>КАДР 03</small><span data-photo-name>Молодожёны и гости</span></span></button>
+          <button type="button" class="photo-choice" data-photo="0" aria-pressed="true">
+            <span class="print-mount"><img src="previews/01-thumb.webp" srcset="previews/01-thumb.webp 185w, previews/01-original.webp 950w" sizes="(max-width: 820px) 28vw, 180px" alt="" width="185" height="260" loading="lazy"></span>
+            <span class="print-caption"><small>КАДР 01</small><span data-photo-name>Церемония</span></span>
+          </button>
+          <button type="button" class="photo-choice" data-photo="1" aria-pressed="false">
+            <span class="print-mount"><img src="previews/02-thumb.webp" srcset="previews/02-thumb.webp 188w, previews/02-original.webp 872w" sizes="(max-width: 820px) 28vw, 180px" alt="" width="188" height="260" loading="lazy"></span>
+            <span class="print-caption"><small>КАДР 02</small><span data-photo-name>Под руку</span></span>
+          </button>
+          <button type="button" class="photo-choice photo-choice-wide" data-photo="2" aria-pressed="false">
+            <span class="print-mount"><img src="previews/03-thumb.webp" srcset="previews/03-thumb.webp 260w, previews/03-original.webp 1370w" sizes="(max-width: 820px) 28vw, 330px" alt="" width="260" height="184" loading="lazy"></span>
+            <span class="print-caption"><small>КАДР 03</small><span data-photo-name>Молодожёны и гости</span></span>
+          </button>
         </nav>
 
         <div class="workbench" role="group" aria-label="Выбранная фотография" data-label="selectedPhoto">
