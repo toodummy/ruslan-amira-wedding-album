@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru" data-language="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Ruslan and Amira’s wedding album, with original prints, restorations and color editions.">
-  <meta name="theme-color" content="#e9dcc0">
-  <title>Ruslan &amp; Amira — Wedding Album</title>
+  <meta name="description" content="Свадебный альбом Руслана и Амиры. Оригинальные снимки, ретушь и цветные версии.">
+  <meta name="theme-color" content="#201813">
+  <title>Руслан и Амира — Свадебный альбом</title>
   <script>
     {
       const root = document.documentElement;
@@ -19,8 +19,8 @@
         } catch {}
         return choices[0];
       };
-      root.dataset.language = preference("lang", ["en", "ru"]);
-      root.dataset.theme = preference("theme", ["light", "dark"]);
+      root.dataset.language = preference("lang", ["ru", "en"]);
+      root.dataset.theme = preference("theme", ["dark", "light"]);
     }
   </script>
   <link rel="stylesheet" href="album.css?v=language-theme">
@@ -31,11 +31,11 @@
 <body>
   <header class="masthead">
     <div class="wrap topbar">
-      <a class="wordmark" href="#top"><span class="reel" aria-hidden="true">✹</span><span><span data-copy="familyMark">THE FAMILY</span><br><span data-copy="archiveMark">PHOTO ARCHIVE</span></span></a>
-      <nav aria-label="Main navigation" data-label="mainNavigation"><a href="#prints" data-copy="prints">The prints</a></nav>
+      <a class="wordmark" href="#top"><span class="reel" aria-hidden="true">✹</span><span><span data-copy="familyMark">СЕМЕЙНЫЙ</span><br><span data-copy="archiveMark">ФОТОАРХИВ</span></span></a>
+      <nav aria-label="Основная навигация" data-label="mainNavigation"><a href="#prints" data-copy="prints">Фотографии</a></nav>
       <div class="site-preferences">
-        <button type="button" id="language-switch" lang="ru" aria-label="Переключить на русский" hidden>RU</button>
-        <button type="button" id="theme-switch" aria-label="Dark mode" aria-pressed="false" hidden>
+        <button type="button" id="language-switch" lang="en" aria-label="Switch to English" hidden>EN</button>
+        <button type="button" id="theme-switch" aria-label="Тёмная тема" aria-pressed="true" hidden>
           <span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☼</span>
         </button>
       </div>
@@ -55,16 +55,16 @@
         </div>
         <div class="opening-layout wrap">
           <div class="opening-copy">
-            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span><span data-copy="fromArchive">From the family archive</span></p>
-            <h1 id="title"><span data-copy="ruslan">Ruslan</span><br><em data-copy="amira">&amp; Amira</em></h1>
-            <p class="opening-intro" data-copy="intro">Three wedding photographs in five editions, from the original prints to restored portraits in color.</p>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span><span data-copy="fromArchive">Из семейного архива</span></p>
+            <h1 id="title"><span data-copy="ruslan">Руслан</span><br><em data-copy="amira">и Амира</em></h1>
+            <p class="opening-intro" data-copy="intro">Три свадебных снимка в пяти версиях — от оригиналов до восстановленных портретов в цвете.</p>
           </div>
           <div class="opening-controls">
             <div class="opening-guide">
               <span class="opening-meter" aria-hidden="true"></span>
-              <span data-copy="scrollGuide">Scroll to look through the lens</span>
+              <span data-copy="scrollGuide">Прокрутите, чтобы заглянуть в объектив</span>
             </div>
-            <a class="button opening-link" href="#prints" data-copy="openAlbum">Open the album</a>
+            <a class="button opening-link" href="#prints" data-copy="openAlbum">Открыть альбом</a>
           </div>
         </div>
       </div>
@@ -72,50 +72,50 @@
     <div class="rule" aria-hidden="true"></div>
     <section class="archive wrap" id="prints" aria-labelledby="prints-title">
       <div class="section-heading">
-        <h2 id="prints-title" data-copy="prints">The prints</h2>
-        <p data-copy="printsGuide">Choose a photograph and an edition to view or download.</p>
+        <h2 id="prints-title" data-copy="prints">Фотографии</h2>
+        <p data-copy="printsGuide">Выберите снимок и версию для просмотра или скачивания.</p>
       </div>
       <div class="archive-layout">
-        <nav class="contact-sheet" aria-label="Wedding photographs" data-label="photosNavigation">
-          <button type="button" class="photo-choice" data-photo="0" aria-pressed="true"><img src="previews/01-thumb.webp" alt="" width="90" height="103"><span><small>FRAME 01</small><span data-photo-name>The ceremony</span></span></button>
-          <button type="button" class="photo-choice" data-photo="1" aria-pressed="false"><img src="previews/02-thumb.webp" alt="" width="90" height="103"><span><small>FRAME 02</small><span data-photo-name>Arm in arm</span></span></button>
-          <button type="button" class="photo-choice" data-photo="2" aria-pressed="false"><img src="previews/03-thumb.webp" alt="" width="90" height="103"><span><small>FRAME 03</small><span data-photo-name>The wedding party</span></span></button>
+        <nav class="contact-sheet" aria-label="Свадебные фотографии" data-label="photosNavigation">
+          <button type="button" class="photo-choice" data-photo="0" aria-pressed="true"><img src="previews/01-thumb.webp" alt="" width="90" height="103"><span><small>КАДР 01</small><span data-photo-name>Церемония</span></span></button>
+          <button type="button" class="photo-choice" data-photo="1" aria-pressed="false"><img src="previews/02-thumb.webp" alt="" width="90" height="103"><span><small>КАДР 02</small><span data-photo-name>Под руку</span></span></button>
+          <button type="button" class="photo-choice" data-photo="2" aria-pressed="false"><img src="previews/03-thumb.webp" alt="" width="90" height="103"><span><small>КАДР 03</small><span data-photo-name>Молодожёны и гости</span></span></button>
         </nav>
 
-        <div class="workbench" role="group" aria-label="Selected photograph" data-label="selectedPhoto">
-          <div class="workbench-top"><h3 id="photo-title">The ceremony</h3><span id="photo-number">FRAME 01 / 03</span></div>
-          <div class="editions" role="group" aria-label="Photo edition" data-label="editionsLabel">
-            <button type="button" data-edition="original" aria-pressed="false">Original crop</button>
-            <button type="button" data-edition="restored" aria-pressed="false">Restored</button>
-            <button type="button" data-edition="color" aria-pressed="false">Restored in color</button>
-            <button type="button" data-edition="couple" aria-pressed="false">Couple only</button>
-            <button type="button" data-edition="couple-color" aria-pressed="true">Couple in color</button>
+        <div class="workbench" role="group" aria-label="Выбранная фотография" data-label="selectedPhoto">
+          <div class="workbench-top"><h3 id="photo-title">Церемония</h3><span id="photo-number">КАДР 01 / 03</span></div>
+          <div class="editions" role="group" aria-label="Версия снимка" data-label="editionsLabel">
+            <button type="button" data-edition="original" aria-pressed="false">Оригинал</button>
+            <button type="button" data-edition="restored" aria-pressed="false">Ретушь</button>
+            <button type="button" data-edition="color" aria-pressed="false">Ретушь в цвете</button>
+            <button type="button" data-edition="couple" aria-pressed="false">Только молодожёны</button>
+            <button type="button" data-edition="couple-color" aria-pressed="true">Молодожёны в цвете</button>
           </div>
           <div class="viewer">
             <div class="mat" id="mat">
-              <img id="shown" class="displayed-photo" src="previews/01-couple-color.webp?v=ceremony" alt="The ceremony, couple in color">
+              <img id="shown" class="displayed-photo" src="previews/01-couple-color.webp?v=ceremony" alt="Церемония, молодожёны в цвете">
               <img id="after" class="displayed-photo after" src="previews/01-restored.webp" alt="" hidden>
               <div id="overlay" class="overlay" hidden>
-                <span class="before-label" data-comparison-label="original">Original crop</span><span class="after-label" data-comparison-label="restored">Restored</span>
+                <span class="before-label" data-comparison-label="original">Оригинал</span><span class="after-label" data-comparison-label="restored">Ретушь</span>
                 <span class="divider" aria-hidden="true"><i>‹ ›</i></span>
-                <input id="split" type="range" min="0" max="100" value="50" aria-label="Retouching comparison" data-label="comparisonLabel" aria-valuetext="50% original crop, 50% restored">
+                <input id="split" type="range" min="0" max="100" value="50" aria-label="Сравнение до и после ретуши" data-label="comparisonLabel" aria-valuetext="50% оригинал, 50% ретушь">
               </div>
             </div>
           </div>
           <div class="workbench-bottom">
             <div class="edition-copy" aria-live="polite">
-              <p id="edition-title">Couple in color <span>·</span> 4K long edge JPEG</p>
-              <p id="edition-note">The couple-only portrait with interpretive color.</p>
+              <p id="edition-title">Молодожёны в цвете <span>·</span> 4K по длинной стороне JPEG</p>
+              <p id="edition-note">Портрет молодожёнов с воссозданными цветами.</p>
             </div>
             <div class="controls">
-              <button type="button" class="compare-button" id="compare" aria-pressed="false">Compare retouching</button>
-              <a class="button download" id="download" href="editions/01-couple-color.jpg?v=ceremony" download="01-the-ceremony-couple-color.jpg">Download JPEG</a>
+              <button type="button" class="compare-button" id="compare" aria-pressed="false">Сравнить до и после</button>
+              <a class="button download" id="download" href="editions/01-couple-color.jpg?v=ceremony" download="01-the-ceremony-couple-color.jpg">Скачать JPEG</a>
             </div>
           </div>
         </div>
       </div>
     </section>
   </main>
-  <footer class="wrap footer"><a class="wordmark" href="#top"><span class="reel" aria-hidden="true">✹</span><span><span data-copy="familyMark">THE FAMILY</span><br><span data-copy="archiveMark">PHOTO ARCHIVE</span></span></a></footer>
+  <footer class="wrap footer"><a class="wordmark" href="#top"><span class="reel" aria-hidden="true">✹</span><span><span data-copy="familyMark">СЕМЕЙНЫЙ</span><br><span data-copy="archiveMark">ФОТОАРХИВ</span></span></a></footer>
 </body>
 </html>
