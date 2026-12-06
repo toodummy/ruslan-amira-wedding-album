@@ -6,6 +6,7 @@
   --iris: 15%;
   --progress: 0;
   --footer-lift: 75px;
+  --shelf-line: 75%;
   background: #21150f;
   color: #fff0d6;
 }
@@ -42,19 +43,45 @@
 }
 .opening-camera {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: clamp(300px, 42vw, 695px);
-  transform: translate(-12%, -42%) rotate(-9deg);
+  bottom: calc(100% - var(--shelf-line));
+  right: 7%;
+  width: min(41vw, 61svh, 660px);
+  line-height: 0;
+}
+.opening-shelf {
+  position: absolute;
+  top: calc(var(--shelf-line) - 4svh);
+  left: 39%;
+  right: -4%;
+  height: 11svh;
+  background: linear-gradient(0deg, #28150d28, #28150d60), url("objects/walnut-veneer.webp") center / cover;
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 0 64%);
+  box-shadow: inset 0 -3.4svh #1c0c0577;
+}
+.opening-shelf::before {
+  content: "";
+  position: absolute;
+  top: 60%;
+  inset-inline: 0;
+  border-top: 1px solid #e0ad6955;
+}
+.opening-shelf::after {
+  content: "";
+  position: absolute;
+  top: 13%;
+  left: 16%;
+  width: 72%;
+  height: 43%;
+  background: radial-gradient(ellipse, #110904d4, transparent 69%);
 }
 .opening-3d { display: block; width: 100%; height: 100%; visibility: hidden; }
 .has-3d .opening-3d { visibility: visible; }
-.has-3d .opening-room, .has-3d .opening-light, .has-3d .opening-camera { visibility: hidden; }
+.has-3d :is(.opening-room, .opening-light, .opening-shelf, .opening-camera) { visibility: hidden; }
 
 .opening-camera img {
   width: 100%;
   height: auto;
-  filter: sepia(.12) saturate(.74) drop-shadow(12px 35px 22px #120906a3);
+  filter: sepia(.11) saturate(.81) drop-shadow(6px 7px 9px #12090677);
 }
 .opening-screen {
   display: grid;
@@ -73,7 +100,7 @@
 }
 .opening-grain {
   background: repeating-linear-gradient(0deg, #10080026 0 1px, transparent 1px 5px);
-  opacity: .48;
+  opacity: .15;
 }
 .opening-layout {
   display: grid;
@@ -143,7 +170,9 @@
 }
 .opening-link:hover { background: #ffeed0; }
 @media (max-width: 760px) and (orientation: portrait) {
-  .opening-camera { width: min(71vw, 390px); transform: translate(-44%, -3%) rotate(-9deg); }
+  .opening { --shelf-line: 73%; }
+  .opening-camera { width: min(75vw, 390px); right: 10%; }
+  .opening-shelf { left: -13%; right: -12%; }
   .opening-room { object-position: 58% center; }
   .opening-light {
     background:
@@ -159,7 +188,7 @@
   .opening-link { padding-inline: 12px; }
 }
 @media (max-height: 530px) and (orientation: landscape) {
-  .opening-camera { width: clamp(210px, 37vw, 390px); }
+  .opening-camera { width: min(37vw, 67svh, 390px); }
   .opening h1 { font-size: clamp(2.7rem, 12svh, 4.1rem); }
   .opening-copy { margin-bottom: 78px; }
   .opening-controls { inset-block-end: 19px; }

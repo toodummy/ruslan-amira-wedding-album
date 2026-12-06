@@ -1,5 +1,5 @@
-import { zenitParts } from './zenit-model.js';
-import { cameraPart, sceneFrame, shapeRotation } from './opening-motion.js';
+import { shelfParts, zenitParts } from './zenit-model.js?v=shelf';
+import { cameraPart, sceneFrame, shapeRotation } from './opening-motion.js?v=shelf';
 
 const clamp = (x,min=0,max=1) => Math.min(max,Math.max(min,x));
 const scaleZ = Math.tan(.34);
@@ -18,14 +18,14 @@ function lightVertex(x,y,z,roughness) {
   const rim=Math.max(0,.808*x+.481*y-.337*z);
   const fill=Math.max(0,-.11*x-.46*y+.88*z);
   const reflection=Math.max(0,-.214*x+.257*y+.941*z);
-  return [.48+.62*key+.30*rim+.25*fill, Math.pow(reflection,16+64*(1-roughness))*.30];
+  return [.59+.69*key+.34*rim+.25*fill, Math.pow(reflection,13+54*(1-roughness))*.32];
 }
 
 function projectPart(part, model, opening, width, height) {
   const mesh=part.mesh, projected=part.projected;
   const length=mesh.length;
   const focal=height/(2*scaleZ);
-  for(let i=0,j=0;i<length;i+=8,j+=9) {
+  for(let i=0,j=0;i<length;i+=8,j+=10) {
     let x=mesh[i],y=mesh[i+1];
     const z=mesh[i+2];
     if(opening>0) {
@@ -48,18 +48,20 @@ function projectPart(part, model, opening, width, height) {
     projected[j+6]=specular;
     projected[j+7]=x*inv;
     projected[j+8]=y*inv;
+    projected[j+9]=z*inv;
   }
 }
 
-function rasterize(part, pixels, zbuffer, width, height, glint) {
+function rasterize(part, pixels, zbuffer, width, height, frame) {
   const object=part.projected;
   const label=part.label;
-  const skin=part.skin;
-  const glass=part.glass;
+  const map=label??part.skin??part.wood;
+  const glass=part.optics;
+  const cosSpin=Math.cos(frame.focusSpin), sinSpin=Math.sin(frame.focusSpin);
   const grain=part.grain??0;
   const [red,green,blue]=part.color.map(x=>255*x);
-  for(let i=0;i<object.length;i+=27) {
-    const j=i+9,k=i+18;
+  for(let i=0;i<object.length;i+=30) {
+    const j=i+10,k=i+20;
     const x0=object[i],y0=object[i+1];
     const x1=object[j],y1=object[j+1];
     const x2=object[k],y2=object[k+1];
@@ -85,11 +87,10 @@ function rasterize(part, pixels, zbuffer, width, height, glint) {
         if(depth<=zbuffer[pixel]) continue;
         const pointer=pixel*4;
         const diffuse=a*aL+b*bL+c*cL;
-        const specular=(a*aS+b*bS+c*cS)*255*(1-.82*grain);
-        if(label || skin) {
+        const specular=(a*aS+b*bS+c*cS)*255*(.53+(part.alloy??.25)*.73)*(1-.82*grain);
+        if(map) {
           const u=clamp((a*aU+b*bU+c*cU)/depth);
           const v=clamp((a*aV+b*bV+c*cV)/depth);
-          const map=label??skin;
           const tx=Math.min(map.width-1,Math.floor(u*map.width));
           const ty=Math.min(map.height-1,Math.floor((1-v)*map.height));
           const at=(ty*map.width+tx)*4;
@@ -99,6 +100,19 @@ function rasterize(part, pixels, zbuffer, width, height, glint) {
             pixels[pointer]=map.data[at]*ink;
             pixels[pointer+1]=map.data[at+1]*ink;
             pixels[pointer+2]=map.data[at+2]*ink;
+          } else if(part.shelf) {
+            const sx=(a*object[i+7]+b*object[j+7]+c*object[k+7])/depth;
+            const sy=(a*object[i+8]+b*object[j+8]+c*object[k+8])/depth;
+            const sz=(a*object[i+9]+b*object[j+9]+c*object[k+9])/depth;
+            const gx=Math.max(0,Math.abs(sx-.04)-1.57)*2.5;
+            const gz=Math.max(0,Math.abs(sz-.10)-.41)*4.8;
+            const bodyShadow=.65*Math.exp(-(gx*gx+gz*gz));
+            const lensShadow=.45*Math.exp(-(((sx+.06)*1.26)**2+((sz-.87)*1.85)**2));
+            const shade=1-frame.seatShadow*Math.max(bodyShadow,lensShadow)*clamp((sy+1.215)/.135);
+            const finish=diffuse*.91*shade/255;
+            pixels[pointer]=map.data[at]*red*finish+specular*.15;
+            pixels[pointer+1]=map.data[at+1]*green*finish+specular*.12;
+            pixels[pointer+2]=map.data[at+2]*blue*finish+specular*.10;
           } else {
             const finish=diffuse*(.56+.007*map.data[at]);
             pixels[pointer]=red*finish+specular;
@@ -109,20 +123,25 @@ function rasterize(part, pixels, zbuffer, width, height, glint) {
           const gx=(a*object[i+7]+b*object[j+7]+c*object[k+7])/depth;
           const gy=(a*object[i+8]+b*object[j+8]+c*object[k+8])/depth;
           const radius=Math.hypot(gx,gy);
-          const sparkle=clamp((.36-Math.abs(gx+.15-Math.sin(glint)*.11))/.05)
-            *clamp((.22-Math.abs(gy-.17))/.045);
-          const panes=(Math.abs(gx+.12)>.023 && Math.abs(gy-.14)>.018) ? 1 : .53;
-          const circles=Math.sin(radius*49+glint*1.5)*3;
-          const value=11+radius*radius*80+sparkle*79*panes+circles+specular*.20;
-          pixels[pointer]=value*1.09;
-          pixels[pointer+1]=value*.91;
-          pixels[pointer+2]=value*.68;
+          const aperture=radius*Math.cos((Math.atan2(gy,gx)+Math.PI*2+frame.glint)%.8976-.4488);
+          const passed=clamp((aperture-.26+.20*frame.close)/.035);
+          const coat=clamp((radius-.29)/.30);
+          const steadyX=cosSpin*gx+sinSpin*gy, steadyY=cosSpin*gy-sinSpin*gx;
+          const u=.447+steadyX*.183+.006*Math.sin(frame.glint);
+          const v=.656-steadyY*.226+.005*Math.cos(frame.glint);
+          const at=(Math.round(v*(glass.height-1))*glass.width+Math.round(u*(glass.width-1)))*4;
+          const shade=.87*(1-.30*frame.close*(1-passed));
+          const glow=5+coat*(7+4*Math.cos(radius*27))+specular*.12;
+          pixels[pointer]=glass.data[at]*shade+glow;
+          pixels[pointer+1]=glass.data[at+1]*shade+glow*.95;
+          pixels[pointer+2]=glass.data[at+2]*shade+glow*.88+coat*5;
         } else {
           const texture=(((x*217+y*391)^(x*y*17))&63)/63-.5;
-          const finish=diffuse*(.98+texture*(.10+grain*.39));
-          pixels[pointer]=red*finish+specular;
-          pixels[pointer+1]=green*finish+specular*.88;
-          pixels[pointer+2]=blue*finish+specular*.73;
+          const finish=diffuse*(.98+texture*(.15+grain*.39));
+          const enamel=4*(part.alloy??.27);
+          pixels[pointer]=red*finish+specular+enamel;
+          pixels[pointer+1]=green*finish+specular*.92+enamel;
+          pixels[pointer+2]=blue*finish+specular*.85+enamel;
         }
         zbuffer[pixel]=depth;
       }
@@ -156,17 +175,20 @@ function renderRoom(frame, width, height, photo, depth, pixels, lights) {
   }
 }
 
-export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage) {
+export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodImage,opticsImage) {
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx) return null;
-  const photo=imagePixels(roomImage), depth=imagePixels(depthImage), leather=imagePixels(leatherImage);
+  const photo=imagePixels(roomImage), depth=imagePixels(depthImage), leather=imagePixels(leatherImage), wood=imagePixels(woodImage);
+  const optics=imagePixels(opticsImage);
   const photoAspect=photo.width/photo.height;
-  const parts=zenitParts().map(part=>({
+  const parts=[...shelfParts(),...zenitParts()].map(part=>({
     ...part,
     base:shapeRotation(part.rotation||[0,0,0]),
     label:part.texture?imagePixels(part.texture):null,
     skin:part.skin?leather:null,
-    projected:new Float32Array(part.mesh.length/8*9),
+    wood:part.shelf?wood:null,
+    optics:part.glass?optics:null,
+    projected:new Float32Array(part.mesh.length/8*10),
   }));
   let width=0,height=0,displayW=0,displayH=0,phone=0;
   let image,zbuffer,lights;
@@ -175,7 +197,7 @@ export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage) {
     displayW=w;
     displayH=h;
     phone=w<=760 && h>w ? 1 : 0;
-    const resolution=Math.min(1,Math.sqrt(635000/(w*h)));
+    const resolution=Math.min(1.35,Math.sqrt(1040000/(w*h)));
     width=canvas.width=Math.max(1,Math.floor(w*resolution));
     height=canvas.height=Math.max(1,Math.floor(h*resolution));
     image=ctx.createImageData(width,height);
@@ -203,9 +225,10 @@ export function makeSoftwareScene(canvas,roomImage,depthImage,leatherImage) {
     if(frame.reveal<.998) {
       zbuffer.fill(0);
       for(const part of parts) {
+        if(part.shelf && frame.shelfDrop>.995) continue;
         const {model,opening}=cameraPart(part,frame);
         projectPart(part,model,opening,width,height);
-        rasterize(part,image.data,zbuffer,width,height,frame.glint);
+        rasterize(part,image.data,zbuffer,width,height,frame);
       }
     }
     ctx.putImageData(image,0,0);

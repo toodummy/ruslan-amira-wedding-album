@@ -1,4 +1,4 @@
-import { makeOpeningScene } from './opening-scene.js';
+import { makeOpeningScene } from './opening-scene.js?v=shelf';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
@@ -29,7 +29,10 @@ function drawOpening(time) {
   frame = 0;
   const traveled = -opening.getBoundingClientRect().top;
   const progress = motion.matches ? 0 : Math.min(1, Math.max(0, traveled / travel));
-  const idle = Boolean(drawScene && visible && hasFinePointer.matches && !motion.matches && progress < .94 && !document.hidden);
+  const movingPointer = Math.abs(targetX-pointerX) + Math.abs(targetY-pointerY) > .002;
+  const liveMotion = canvas.dataset.renderer==='webgl' && progress>.06 && progress<.89;
+  const idle = Boolean(drawScene && visible && hasFinePointer.matches && !motion.matches
+    && progress<.94 && !document.hidden && (movingPointer || liveMotion));
   const moved = lastProgress !== progress;
   if (moved) {
     lastProgress = progress;
@@ -98,7 +101,10 @@ stage.addEventListener('pointermove',event => {
   targetY=(.5-(event.clientY-bounds.top)/bounds.height)*2;
   queueOpening();
 });
-stage.addEventListener('pointerleave',()=>{ targetX=targetY=0; });
+stage.addEventListener('pointerleave',()=>{
+  targetX=targetY=0;
+  queueOpening();
+});
 canvas.addEventListener('webglcontextlost',event=>{
   event.preventDefault();
   drawScene=null;

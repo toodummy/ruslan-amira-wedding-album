@@ -1,6 +1,6 @@
-import { zenitParts } from './zenit-model.js';
-import { cameraPart, perspective, sceneFrame, shapeRotation } from './opening-motion.js';
-import { makeSoftwareScene } from './opening-software.js';
+import { shelfParts, zenitParts } from './zenit-model.js?v=shelf';
+import { cameraPart, perspective, sceneFrame, shapeRotation } from './opening-motion.js?v=shelf';
+import { makeSoftwareScene } from './opening-software.js?v=shelf';
 
 const vertexRoom = `
 attribute vec2 a_position;
@@ -60,8 +60,8 @@ void main() {
 const fragmentCamera = `
 precision highp float;
 uniform vec3 u_color;
-uniform float u_roughness, u_grain, u_glass, u_label, u_glint, u_skin;
-uniform sampler2D u_labelMap;
+uniform float u_roughness, u_grain, u_glass, u_label, u_glint, u_skin, u_alloy, u_wood, u_contact, u_iris, u_spin;
+uniform sampler2D u_labelMap, u_environment, u_optics;
 varying vec3 v_world, v_local, v_normal;
 varying vec2 v_uv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
@@ -69,6 +69,10 @@ float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x), mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
+vec3 roomReflection(vec3 direction) {
+  vec2 uv=vec2(.52,.54)+vec2(-direction.x*.48,direction.y*.35);
+  return texture2D(u_environment,clamp(uv,.02,.98)).rgb;
 }
 void main() {
   vec4 ink = vec4(0.);
@@ -78,37 +82,71 @@ void main() {
   }
   vec3 n = normalize(v_normal);
   vec3 v = normalize(-v_world);
-  vec3 key = normalize(vec3(-.72,.88,1.34));
-  vec3 rim = normalize(vec3(.84,.5,-.35));
+  vec3 key = normalize(vec3(-.47,.88,.73));
+  vec3 rim = normalize(vec3(.84,.50,-.50));
   vec3 fill = normalize(vec3(-.11,-.46,.88));
-  float p = pow(max(dot(n,normalize(key+v)),0.), mix(95.,11.,u_roughness));
-  float p2 = pow(max(dot(n,normalize(rim+v)),0.), mix(74.,12.,u_roughness));
-  float pebble = noise(v_local.xy*151. + v_local.z*2.7);
-  float finish = mix(.87 + .22 * noise(v_local.xy*260.+v_local.z*3.), .74 + pebble*.52, u_grain);
+  vec3 ambient = roomReflection(reflect(-v,n));
+  float edge = pow(1.-max(dot(n,v),0.),4.);
+  float p = pow(max(dot(n,normalize(key+v)),0.), mix(182.,10.,u_roughness));
+  float p2 = pow(max(dot(n,normalize(rim+v)),0.), mix(110.,12.,u_roughness));
+  vec2 details = v_local.xy + v_local.z*vec2(.57,.31);
+  float patina = noise(details * vec2(183.,23.));
+  float stipple = texture2D(u_labelMap,v_uv).r;
+  float finish = mix(.94+.12*noise(details*228.),.72+noise(details*154.)*.55,u_grain);
   vec3 pigment = u_label > .5 ? ink.rgb : u_color;
-  if (u_skin > .5) pigment *= .63 + texture2D(u_labelMap, v_uv).r * 1.21;
-  vec3 warm = vec3(1.0,.83,.66);
-  vec3 cool = vec3(.62,.72,.82);
+  if (u_skin > .5) pigment *= .53 + stipple * 1.51;
+  vec3 warm = vec3(1.,.92,.80);
+  vec3 cool = vec3(.71,.79,.88);
   vec3 color = pigment * finish * (
-    .50 + .62 * max(dot(n,key),0.) * warm
-        + .42 * max(dot(n,rim),0.) * cool
-        + .22 * max(dot(n,fill),0.)
+    .60 + .69 * max(dot(n,key),0.) * warm
+        + .39 * max(dot(n,rim),0.) * cool
+        + .26 * max(dot(n,fill),0.)
   );
-  color += (.40*p*warm + .36*p2*cool) * (1.-.83*u_grain) * (1.-.85*u_label);
+  color += (.10 + .65*u_alloy) * ((.38*p*warm + .32*p2*cool)*(1.-.80*u_grain)
+    + ambient*(.20+.21*edge)) * (1.-.89*u_label);
+  color += vec3(.032,.027,.021) * edge * (1.-.68*u_label);
+  color += max(0.,patina-.68)*(.14*u_alloy+.03)*(1.-u_skin)*(1.-u_label);
+  if (u_skin > .5) color += p * vec3(.11,.106,.095) * (.2+stipple*.8);
+  if (u_wood > .5) {
+    vec2 gap=max(abs(v_local.xz-vec2(.04,.10))-vec2(1.57,.41),0.);
+    float contact=exp(-dot(gap*vec2(2.5,4.8),gap*vec2(2.5,4.8)));
+    vec2 lens=(v_local.xz-vec2(-.06,.87))*vec2(1.26,1.85);
+    float lensShadow=exp(-dot(lens,lens));
+    float facing=max(n.y,0.);
+    float occlusion=1.-u_contact*facing*max(.65*contact,.45*lensShadow);
+    color=texture2D(u_labelMap,v_uv).rgb*u_color
+      * (.56+.72*max(dot(n,key),0.))*occlusion;
+    color+= (.13*p*warm + .06*ambient*edge) * (1.-.80*u_contact*facing*contact);
+  }
   if (u_glass > .5) {
     vec2 g = v_local.xy;
     float radius = length(g);
     vec3 reflection = reflect(-v,n);
-    float fresnel = pow(1.-max(dot(n,v),0.),3.);
-    float sweep = sin(radius*49. + u_glint*1.7);
-    float window = (1.-smoothstep(.16,.19,abs(g.x + .14 + reflection.x*.18)))
-      * (1.-smoothstep(.22,.25,abs(g.y - .17 + reflection.y*.25)));
-    window *= .66 + .34*smoothstep(.01,.035,abs(g.x+.13));
-    float bounce = exp(-12.*length(g-vec2(.21,-.19)));
-    float rimCoat = smoothstep(.23,.59,radius);
-    color = mix(vec3(.041,.046,.039), vec3(.10,.095,.073), rimCoat);
-    color += vec3(.31,.22,.11)*fresnel + window*vec3(.44,.36,.25);
-    color += vec3(.23,.15,.07)*bounce + sweep*.017 + p*.10*cool;
+    vec2 through = g - (n.xy-v.xy)*.14;
+    float r=length(through);
+    float sector=mod(atan(through.y,through.x)+u_glint,.89760)-.44880;
+    float aperture=smoothstep(.27-.21*u_iris,.29-.21*u_iris,r*cos(sector));
+    float element=.5 + .5*cos(r*27. + .48);
+    float rimCoat=smoothstep(.34,.58,radius);
+    float fresnel=.08+.72*pow(1.-max(dot(n,v),0.),3.);
+    vec2 pane=vec2(reflection.x*.79+g.x*.18,reflection.y*.84+g.y*.20);
+    vec2 rectangle=abs(pane-vec2(-.19,.25));
+    float window=(1.-smoothstep(.20,.226,rectangle.x))
+      *(1.-smoothstep(.27,.303,rectangle.y));
+    window *= .62+.38*smoothstep(.016,.038,rectangle.x);
+    float ghost=exp(-26.*length(g+vec2(.23,-.04) + reflection.xy*.07));
+    float glimmer=exp(-95.*dot(g-vec2(.231,-.181),g-vec2(.231,-.181)));
+    color=mix(vec3(.015,.018,.018),vec3(.069,.064,.046),aperture*.75+element*.23);
+    color+=ambient*(.23+.6*fresnel)*vec3(.91,1.,.94);
+    color+=window*vec3(.65,.55,.40)*(.42+.36*rimCoat);
+    color+=vec3(.14,.065,.168)*ghost+vec3(.10,.133,.076)*glimmer;
+    color+=rimCoat*vec3(.077,.097,.079)*(.45+element*.55)+.11*p*cool;
+    float cs=cos(u_spin), sn=sin(u_spin);
+    vec2 steady=mat2(cs,-sn,sn,cs)*g;
+    vec2 glassUV=vec2(.447,.344)+steady*vec2(.183,.226)+reflection.xy*.007;
+    vec3 photographed=texture2D(u_optics,glassUV).rgb;
+    color=mix(color,photographed*.82+ambient*.11,.79);
+    color*=.60+.40*mix(1.,aperture,u_iris);
   }
   gl_FragColor = vec4(clamp(color,0.,1.),1.);
 }`;
@@ -161,20 +199,24 @@ function loadImage(url) {
 
 export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true, alpha:false, depth:true, powerPreference:'high-performance'});
-  const [roomImage,depthImage,leatherImage]=await Promise.all([
+  const [roomImage,depthImage,leatherImage,woodImage,opticsImage]=await Promise.all([
     loadImage('objects/living-room-scene.webp'),
     loadImage('objects/living-room-depth.webp'),
     loadImage('objects/zenit-leather.webp'),
+    loadImage('objects/walnut-veneer.webp'),
+    loadImage('objects/zenit-cutout.webp'),
   ]);
-  if (!gl) return makeSoftwareScene(canvas,roomImage,depthImage,leatherImage);
+  if (!gl) return makeSoftwareScene(canvas,roomImage,depthImage,leatherImage,woodImage,opticsImage);
   const room=program(gl,vertexRoom,fragmentRoom,['position'],['photo','depth','cover','pan','push','phone']);
   const camera=program(gl,vertexCamera,fragmentCamera,['position','normal','uv'],
-    ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin']);
+    ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','wood','contact','iris','environment','spin','optics']);
   const quad=buffer(gl,[-1,-1,1,-1,-1,1,1,1]);
   const photo=texture(gl,roomImage);
   const depth=texture(gl,depthImage);
   const leather=texture(gl,leatherImage);
-  const parts=zenitParts().map(part=>({
+  const wood=texture(gl,woodImage);
+  const optics=texture(gl,opticsImage);
+  const parts=[...shelfParts(),...zenitParts()].map(part=>({
     ...part,
     count:part.mesh.length/8,
     mesh:buffer(gl,part.mesh),
@@ -224,9 +266,16 @@ export async function makeOpeningScene(canvas) {
     gl.useProgram(camera.item);
     gl.uniformMatrix4fv(camera.u.project,false,perspective(aspect));
     gl.uniform1i(camera.u.labelMap,2);
+    gl.uniform1i(camera.u.environment,0);
+    gl.uniform1i(camera.u.optics,3);
+    bindTexture(gl,3,optics);
     bindTexture(gl,2,leather);
     gl.uniform1f(camera.u.glint,frame.glint);
+    gl.uniform1f(camera.u.iris,frame.close);
+    gl.uniform1f(camera.u.spin,frame.focusSpin);
+    gl.uniform1f(camera.u.contact,frame.seatShadow);
     for(const part of parts) {
+      if(part.shelf && frame.shelfDrop>.995) continue;
       const {model, opening}=cameraPart(part,frame);
       gl.uniformMatrix4fv(camera.u.model,false,model);
       gl.uniform1f(camera.u.opening,opening);
@@ -236,7 +285,9 @@ export async function makeOpeningScene(canvas) {
       gl.uniform1f(camera.u.glass,part.glass?1:0);
       gl.uniform1f(camera.u.label,part.label?1:0);
       gl.uniform1f(camera.u.skin,part.skin?1:0);
-      if(part.skin || part.label) bindTexture(gl,2,part.label??leather);
+      gl.uniform1f(camera.u.wood,part.shelf?1:0);
+      gl.uniform1f(camera.u.alloy,part.alloy??.27);
+      bindTexture(gl,2,part.shelf ? wood : part.label??leather);
       gl.bindBuffer(gl.ARRAY_BUFFER,part.mesh);
       for(const [name,count,offset] of [['position',3,0],['normal',3,12],['uv',2,24]]) {
         gl.enableVertexAttribArray(camera.a[name]);
