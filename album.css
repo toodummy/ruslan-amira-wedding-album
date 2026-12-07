@@ -17,14 +17,12 @@
   --album-gutter: #6b492a57;
   --album-shadow: #3e241b42;
   --album-mount: #704f38;
-  --album-print: #fff3d8;
+  --album-print: #fff;
   --panel-line: #a68e68;
   --selected: #e8cfaa;
   --selected-ink: #672c1c;
   --action-ink: #fff3d8;
   --action-hover: #763621;
-  --viewer-glow: #4f3c2a;
-  --viewer-edge: #2b211b;
   --type: "Palatino Linotype", "Book Antiqua", "Nimbus Roman", Georgia, serif;
   --mono: "Courier New", monospace;
   --body: ui-sans-serif, system-ui, sans-serif;
@@ -48,14 +46,11 @@
   --album-gutter: #100a08a0;
   --album-shadow: #080504b0;
   --album-mount: #6f4e39;
-  --album-print: #e8d5b5;
   --panel-line: #8a6b54;
   --selected: #513628;
   --selected-ink: #ffe3c7;
   --action-ink: #25160e;
   --action-hover: #ffc59f;
-  --viewer-glow: #31251e;
-  --viewer-edge: #140f0d;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -267,8 +262,8 @@ h1, h2, h3, figure, p { margin: 0; }
 .editions button, .compare-button { min-height: 42px; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 7px 10px; font: bold .8rem/1.2 var(--mono); }
 .editions button:hover, .compare-button:hover { border-color: var(--rust); color: var(--rust); }
 .editions button[aria-pressed=true], .compare-button[aria-pressed=true] { background: var(--selected); border-color: var(--rust); color: var(--selected-ink); }
-.viewer { background: radial-gradient(ellipse at 50% 35%, var(--viewer-glow), var(--viewer-edge)); padding: clamp(8px, 3vw, 25px); min-height: 230px; display: grid; place-items: center; margin-inline: clamp(7px, 1.6vw, 19px); border: 1px solid var(--panel-line); }
-.mat { --ratio: calc(1280 / 1460); --split: 50%; width: min(100%, calc(clamp(300px, 67vh, 610px) * var(--ratio))); aspect-ratio: var(--ratio); position: relative; background: #39291f; box-shadow: 0 4px 20px #0007; }
+.viewer { background: var(--album-print); padding: clamp(8px, 3vw, 25px); min-height: 230px; display: grid; place-items: center; margin-inline: clamp(7px, 1.6vw, 19px); border: 1px solid var(--panel-line); }
+.mat { --ratio: calc(1280 / 1460); --split: 50%; width: min(100%, calc(clamp(300px, 67vh, 610px) * var(--ratio))); aspect-ratio: var(--ratio); position: relative; background: var(--album-print); box-shadow: 0 2px 12px #29241c26; }
 .displayed-photo { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; }
 .after { clip-path: inset(0 0 0 var(--split)); }
 .overlay { position: absolute; inset: 0; }
