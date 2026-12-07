@@ -31,8 +31,9 @@
   height: 100%;
   object-fit: cover;
   object-position: 42% 52%;
-  filter: sepia(.12) saturate(.8) brightness(.77);
-
+  filter: saturate(.93) brightness(.91);
+  transform: scale(calc(1 + .15 * var(--progress)));
+  transform-origin: 56% 56%;
 }
 .opening-light {
   background:
@@ -42,7 +43,8 @@
 }
 .opening-3d { display: block; width: 100%; height: 100%; visibility: hidden; }
 .has-3d .opening-3d { visibility: visible; }
-.has-3d :is(.opening-room, .opening-light) { visibility: hidden; }
+.has-3d .opening-room { visibility: hidden; }
+.has-3d .opening-light { opacity: calc(var(--title-alpha) * .77); }
 .opening-screen {
   display: grid;
   place-items: center;
@@ -134,7 +136,7 @@
 :root[data-theme="dark"] .opening-link { background: #271b14; color: #ffe3c3; }
 :root[data-theme="dark"] .opening-link:hover { background: #452e20; }
 @media (max-aspect-ratio: 9/10) {
-  .opening-room { object-position: 20% center; }
+  .opening-room { object-position: 48% center; }
   .opening-light {
     background:
       linear-gradient(180deg, #160c08ea 0%, #200f0ba6 29%, #21120b18 60%, #170d09e8 100%),

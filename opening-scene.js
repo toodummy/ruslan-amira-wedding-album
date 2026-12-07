@@ -1,44 +1,142 @@
 import { zenitParts } from './zenit-model.js?v=cabinet';
-import { cameraPart, perspective, sceneFrame, shapeRotation } from './opening-motion.js?v=cabinet';
-import { makeSoftwareScene } from './opening-software.js?v=cabinet';
+import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
+import { bedroomMeshes, bedroomFrame } from './bedroom.js?v=bedroom';
 
 const vertexRoom = `
-attribute vec2 a_position;
+attribute vec3 a_position, a_normal;
+attribute vec2 a_uv;
+uniform mat4 u_project;
+varying vec3 v_world, v_normal;
 varying vec2 v_uv;
 void main() {
-  v_uv = a_position * .5 + .5;
-  gl_Position = vec4(a_position, 0., 1.);
+  v_world=a_position;
+  v_normal=a_normal;
+  v_uv=a_uv;
+  gl_Position=u_project*vec4(a_position,1.);
 }`;
 
 const fragmentRoom = `
-precision mediump float;
-uniform sampler2D u_photo, u_depth;
-uniform vec2 u_cover, u_pan, u_center;
-uniform float u_zoom, u_push, u_portrait, u_aspect, u_contact;
-uniform vec4 u_shadow;
+precision highp float;
+uniform vec3 u_color, u_eye;
+uniform float u_kind, u_progress;
+uniform sampler2D u_rug, u_art, u_textiles;
+varying vec3 v_world, v_normal;
 varying vec2 v_uv;
+float hash(vec2 p) {
+  return fract(sin(dot(p,vec2(127.1,311.7))) * 43758.5453);
+}
+float noise(vec2 p) {
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+             mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
+float textile(vec2 p) {
+  return .5+.25*sin(p.x)+.25*sin(p.y);
+}
+float flowers(vec2 p) {
+  vec2 c=fract(p)-.5;
+  float a=atan(c.y,c.x);
+  float r=length(c);
+  return 1.-smoothstep(.030,.085,abs(r-(.19+.085*cos(6.*a))));
+}
+vec3 fabric(float panel, vec2 uv) {
+  vec2 at=mix(vec2(.006,.016),vec2(.994,.984),clamp(uv,0.,1.));
+  return texture2D(u_textiles,vec2((panel+at.x)*.25,at.y)).rgb;
+}
+float footprint(vec2 p,vec2 b) {
+  vec2 q=abs(p)-b;
+  return length(max(q,0.))+min(max(q.x,q.y),0.);
+}
 void main() {
-  vec2 center = u_center;
-  vec2 p = (v_uv - .5) * u_cover / u_zoom + center;
-  // Window, upholstery, cabinets and rug have distinct, calibrated depths.
-  float depth = texture2D(u_depth, p).r;
-  vec2 offset = u_pan * (.18 + .92 * depth) + (p - center) * depth * u_push * .11;
-  vec2 warped = p + offset;
-  float adjusted = texture2D(u_depth, warped).r;
-  warped = p + mix(offset, u_pan * (.18 + .92 * adjusted) + (p - center) * adjusted * u_push * .11, .38);
-  vec3 tone = texture2D(u_photo, warped).rgb;
-  float luma = dot(tone, vec3(.299, .587, .114));
-  tone = mix(vec3(luma), tone, .83) * vec3(1., .94, .85);
-  float right = smoothstep(.35,.94,v_uv.x);
-  float top = smoothstep(.18,.75,v_uv.y);
-  float bottom = smoothstep(.0,.32,v_uv.y);
-  float falloff = 1. - .31 * smoothstep(.27,.75,length(v_uv-vec2(.55,.53)));
-  float light = mix(.91 - .59 * right, .86 - .48 * top, u_portrait) * (.63 + .37 * bottom);
-  vec2 contact = v_uv-u_shadow.xy;
-  contact.y -= .34 * contact.x * u_aspect;
-  contact /= u_shadow.zw;
-  float shadow = 1. - .56 * u_contact * exp(-dot(contact,contact)*2.2);
-  gl_FragColor = vec4(tone * light * falloff * shadow + vec3(.038,.022,.013), 1.);
+  vec3 n=normalize(v_normal);
+  vec3 v=normalize(u_eye-v_world);
+  if(dot(n,v)<0.) n=-n;
+  vec3 windowPosition=vec3(2.5,1.91,2.46);
+  vec3 key=normalize(windowPosition-v_world);
+  float bright=max(0.,dot(n,key));
+  float fill=max(0.,dot(n,normalize(vec3(-.27,.72,.61))));
+  float falloff=1./(1.+.10*pow(length(v_world-windowPosition),1.7));
+  vec3 light=vec3(.58,.53,.50)+(.62*bright+.17*fill)*vec3(1.03,.98,.87)*falloff;
+  vec3 c=u_color;
+  vec2 p=vec2(v_world.z+v_world.x*.43,v_world.y+v_world.x*.01);
+  if(u_kind==1.) {
+    vec2 wallUV=abs(n.y)>.75?v_world.xz:p;
+    float plaster=.96+.047*noise(wallUV*13.)+.04*noise(wallUV*70.);
+    float damask=flowers(p*2.3) * (.5+.5*sin(p.y*14.));
+    c*=plaster+.026*damask;
+  } else if(u_kind==2.) {
+    vec2 wood=abs(n.y)>.65?v_world.xz:vec2(v_world.x+v_world.z,v_world.y);
+    float grain=noise(wood*vec2(104.,4.5))*.25+noise(wood*vec2(47.,2.2))*.21;
+    float streak=.045*sin(wood.x*188.+10.*noise(wood*vec2(11.,2.)));
+    c*=.86+grain+streak;
+    if(v_world.y<.01) {
+      vec2 plank=vec2(wood.x*7.5,wood.y*2.3+floor(wood.x*7.5)*.52);
+      c*=.72+.27*smoothstep(.015,.048,min(fract(plank.x),fract(plank.y)));
+    }
+  } else if(u_kind==3.) {
+    c=texture2D(u_rug,v_uv).rgb;
+    c*=.98+.047*noise(v_world.xz*375.);
+  } else if(u_kind==4. || u_kind==5.) {
+    c*=(.94+.10*noise(v_world.xz*247.+v_world.y*177.));
+    if(u_kind==5.) {
+      vec2 q=vec2(v_world.x+v_world.z*.61,v_world.y+v_world.z);
+      c*=.955+.078*textile(q*1240.)+.055*noise(q*16.);
+    }
+  } else if(u_kind==6.) {
+    bool window=v_world.x>2.25;
+    vec2 lace=window?vec2(v_world.z*6.7,v_world.y*6.2):vec2(v_uv.x*26.,v_uv.y*5.2);
+    float motif=flowers(lace)+.50*flowers(lace+vec2(.5));
+    float thread=textile(lace*138.);
+    float vent=step(.52,fract(v_world.z*8.6))*.10*step(v_world.y,.58)*step(.20,v_world.y);
+    if(window) {
+      vec3 sheer=mix(vec3(.65,.61,.51),vec3(1.,.974,.901),smoothstep(.45,.78,v_world.y));
+      c=mix(sheer,c,.24+.30*motif);
+      c=mix(c,fabric(1.,v_uv),.70);
+      c*=1.-vent+.035*thread-.063*motif;
+      light=mix(light,vec3(1.14,1.10,1.06),.72*smoothstep(.43,1.6,v_world.y));
+    } else {
+      c=mix(c,fabric(3.,vec2(fract(v_uv.x*3.),v_uv.y)),.78);
+      c*=.90+.11*motif+.08*thread;
+    }
+  } else if(u_kind==7.) {
+    vec2 floral=vec2(v_world.z*7.2,v_world.y*5.);
+    float motif=flowers(floral)+.45*flowers(floral+vec2(.5));
+    c=mix(c,vec3(.79,.59,.41),clamp(motif*.37,0.,.7));
+    c=mix(c,fabric(0.,vec2(fract(v_uv.x*2.),v_uv.y)),.71);
+    c*=.96+.07*textile(p*645.);
+  } else if(u_kind==8.) {
+    light=vec3(1.13,1.095,1.025);
+  } else if(u_kind==9.) {
+    c=texture2D(u_art,v_uv).rgb;
+  } else if(u_kind==13.) {
+    c=mix(c,fabric(2.,v_uv),.79);
+  }
+  if(v_world.y<.024) {
+    float underBed=1.-smoothstep(-.2,.58,footprint(v_world.xz-vec2(-.72,1.97),vec2(1.15,1.35)));
+    float underTable=1.-smoothstep(-.03,.31,footprint(v_world.xz-vec2(1.04,.78),vec2(.27,.30)));
+    float underTv=1.-smoothstep(-.03,.48,footprint(v_world.xz-vec2(2.13,3.98),vec2(.33,.29)));
+    light*=1.-.48*underBed-.32*underTable-.17*underTv;
+  }
+  if(u_kind==2. && abs(v_world.y-.77)<.018) {
+    vec2 nearCamera=(v_world.xz-vec2(1.04,.79))*vec2(5.5,7.0);
+    light*=1.-.56*exp(-dot(nearCamera,nearCamera))* (1.-smoothstep(.50,.69,u_progress));
+  }
+  float gloss=pow(max(dot(n,normalize(key+v)),0.),u_kind==4.?44.:28.);
+  vec3 color=c*light;
+  if(u_kind==4.) color+=.11*gloss*vec3(1.,.93,.81);
+  if(u_kind==2.) color+=.055*gloss;
+  if(u_kind==11.) color+=.39*gloss*vec3(1.,.84,.60);
+  if(u_kind==12.) color+=.66*pow(abs(n.x*.4+n.z*.75),8.);
+  if(u_kind==10.) {
+    vec3 r=reflect(-v,n);
+    vec2 reflection=vec2(dot(r,vec3(.72,0.,.68)),r.y);
+    vec2 pane=abs(reflection-vec2(.39,.11));
+    float window=(1.-smoothstep(.17,.29,pane.x))*(1.-smoothstep(.26,.44,pane.y));
+    float edge=pow(1.-max(dot(v,n),0.),3.);
+    color+=vec3(.37,.33,.27)*window+vec3(.12,.11,.10)*edge+.11*gloss;
+  }
+  gl_FragColor=vec4(clamp(color,0.,1.),1.);
 }`;
 
 const vertexCamera = `
@@ -186,21 +284,35 @@ function loadImage(url) {
   return image.decode().then(()=>image);
 }
 
+function bindMesh(gl, model, mesh) {
+  gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
+  for(const [key,components,offset] of [['position',3,0],['normal',3,12],['uv',2,24]]) {
+    gl.enableVertexAttribArray(model.a[key]);
+    gl.vertexAttribPointer(model.a[key],components,gl.FLOAT,false,32,offset);
+  }
+}
+
 export async function makeOpeningScene(canvas) {
-  const gl=canvas.getContext('webgl',{antialias:true, alpha:false, depth:true, powerPreference:'high-performance'});
-  const [roomImage,depthImage,leatherImage]=await Promise.all([
-    loadImage('objects/living-room-scene.webp'),
-    loadImage('objects/living-room-depth.webp'),
+  const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
+  if (!gl) return null;
+  const [environment,rugImage,landscapeImage,textilesImage,leatherImage]=await Promise.all([
+    loadImage('objects/bedroom-preview.webp'),
+    loadImage('objects/bedroom-rug.webp'),
+    loadImage('objects/bedroom-landscape.webp'),
+    loadImage('objects/bedroom-textiles.webp'),
     loadImage('objects/zenit-leather.webp'),
   ]);
-  if (!gl) return makeSoftwareScene(canvas,roomImage,depthImage,leatherImage);
-  const room=program(gl,vertexRoom,fragmentRoom,['position'],['photo','depth','cover','pan','center','zoom','push','portrait','aspect','contact','shadow']);
+  const room=program(gl,vertexRoom,fragmentRoom,['position','normal','uv'],['project','color','eye','kind','progress','rug','art','textiles']);
   const camera=program(gl,vertexCamera,fragmentCamera,['position','normal','uv'],
     ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','iris','environment']);
-  const quad=buffer(gl,[-1,-1,1,-1,-1,1,1,1]);
-  const photo=texture(gl,roomImage);
-  const depth=texture(gl,depthImage);
+  const photo=texture(gl,environment);
+  const rug=texture(gl,rugImage);
+  const art=texture(gl,landscapeImage);
+  const textiles=texture(gl,textilesImage);
   const leather=texture(gl,leatherImage);
+  const furniture=bedroomMeshes().map(({vertices,color,kind})=>({
+    color,kind,count:vertices.length/8,mesh:buffer(gl,vertices),
+  }));
   const parts=zenitParts().map(part=>({
     ...part,
     count:part.mesh.length/8,
@@ -208,58 +320,55 @@ export async function makeOpeningScene(canvas) {
     label:part.texture ? texture(gl,part.texture) : null,
     base:shapeRotation(part.rotation || [0,0,0]),
   }));
-  let width=0, height=0, pixelRatio=0;
-
+  let width=0,height=0;
 
   function size(w,h) {
     width=w; height=h;
-    pixelRatio=Math.min(window.devicePixelRatio || 1,1.65,Math.sqrt(2350000/(w*h)));
+    const pixelRatio=Math.min(window.devicePixelRatio || 1,1.65,Math.sqrt(2000000/(w*h)));
     canvas.width=Math.max(1,Math.round(w*pixelRatio));
     canvas.height=Math.max(1,Math.round(h*pixelRatio));
     gl.viewport(0,0,canvas.width,canvas.height);
   }
-
   canvas.dataset.renderer='webgl';
-  return function draw({w,h,progress:p, pointerX:x, pointerY:y, time, motion}) {
+
+  return function draw(input) {
+    const {w,h,progress}=input;
     if (w<1 || h<1 || gl.isContextLost()) return;
     if (w!==width || h!==height) size(w,h);
-    const aspect=w/h, imageAspect=roomImage.width/roomImage.height;
-    const frame=sceneFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion},imageAspect);
-    const {reveal}=frame;
-
-    gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(room.item);
-    gl.bindBuffer(gl.ARRAY_BUFFER,quad);
-    gl.enableVertexAttribArray(room.a.position);
-    gl.vertexAttribPointer(room.a.position,2,gl.FLOAT,false,0,0);
-    bindTexture(gl,0,photo);
-    bindTexture(gl,1,depth);
-    gl.uniform1i(room.u.photo,0);
-    gl.uniform1i(room.u.depth,1);
-    gl.uniform2f(room.u.cover,frame.coverX,frame.coverY);
-    gl.uniform2f(room.u.pan,frame.roomX,frame.roomY);
-    gl.uniform1f(room.u.push,frame.push);
-    gl.uniform2f(room.u.center,frame.roomCenterX,frame.roomCenterY);
-    gl.uniform1f(room.u.zoom,frame.zoom);
-    gl.uniform1f(room.u.portrait,frame.portrait);
-    gl.uniform1f(room.u.aspect,aspect);
-    gl.uniform1f(room.u.contact,frame.seatShadow);
-    gl.uniform4fv(room.u.shadow,frame.shadow);
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-    gl.disableVertexAttribArray(room.a.position);
-    if (reveal>.998) return frame;
+    const frame=bedroomFrame(input);
+    if (frame.reveal>.998) return frame;
 
     gl.enable(gl.DEPTH_TEST);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.clearColor(.20,.145,.107,1.);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(room.item);
+    gl.uniformMatrix4fv(room.u.project,false,frame.roomProject);
+    gl.uniform3fv(room.u.eye,frame.eye);
+    gl.uniform1f(room.u.progress,progress);
+    bindTexture(gl,0,rug);
+    bindTexture(gl,1,art);
+    bindTexture(gl,3,textiles);
+    gl.uniform1i(room.u.rug,0);
+    gl.uniform1i(room.u.art,1);
+    gl.uniform1i(room.u.textiles,3);
+    for(const piece of furniture) {
+      gl.uniform3fv(room.u.color,piece.color);
+      gl.uniform1f(room.u.kind,piece.kind);
+      bindMesh(gl,room,piece.mesh);
+      gl.drawArrays(gl.TRIANGLES,0,piece.count);
+    }
+    Object.values(room.a).forEach(location=>gl.disableVertexAttribArray(location));
+
     gl.useProgram(camera.item);
-    gl.uniformMatrix4fv(camera.u.project,false,perspective(aspect));
+    gl.uniformMatrix4fv(camera.u.project,false,frame.project);
     gl.uniform1i(camera.u.labelMap,2);
     gl.uniform1i(camera.u.environment,0);
+    bindTexture(gl,0,photo);
     bindTexture(gl,2,leather);
     gl.uniform1f(camera.u.glint,frame.glint);
     gl.uniform1f(camera.u.iris,frame.close);
     for(const part of parts) {
-      const {model, opening}=cameraPart(part,frame);
+      const {model,opening}=cameraPart(part,frame);
       gl.uniformMatrix4fv(camera.u.model,false,model);
       gl.uniform1f(camera.u.opening,opening);
       gl.uniform3fv(camera.u.color,part.color);
@@ -270,11 +379,7 @@ export async function makeOpeningScene(canvas) {
       gl.uniform1f(camera.u.skin,part.skin?1:0);
       gl.uniform1f(camera.u.alloy,part.alloy??.27);
       if(part.skin || part.label) bindTexture(gl,2,part.label??leather);
-      gl.bindBuffer(gl.ARRAY_BUFFER,part.mesh);
-      for(const [name,count,offset] of [['position',3,0],['normal',3,12],['uv',2,24]]) {
-        gl.enableVertexAttribArray(camera.a[name]);
-        gl.vertexAttribPointer(camera.a[name],count,gl.FLOAT,false,32,offset);
-      }
+      bindMesh(gl,camera,part.mesh);
       gl.drawArrays(gl.TRIANGLES,0,part.count);
     }
     Object.values(camera.a).forEach(location=>gl.disableVertexAttribArray(location));
