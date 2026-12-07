@@ -33,7 +33,12 @@ function prism(shape, depth, bevel = .04) {
   const vertices = [];
   const low = -depth / 2;
   const high = depth / 2;
-  const rings = [[low, .965], [low + bevel, 1], [high - bevel, 1], [high, .965]];
+  const lip=Math.min(bevel,depth*.43);
+  const curve=[0,1,2,3,4].map(i=>i*Math.PI/8);
+  const rings=[
+    ...curve.map(theta=>[low+lip*(1-Math.cos(theta)),.965+.035*Math.sin(theta),Math.sin(theta),-Math.cos(theta)]),
+    ...curve.slice().reverse().map(theta=>[high-lip*(1-Math.cos(theta)),.965+.035*Math.sin(theta),Math.sin(theta),Math.cos(theta)]),
+  ];
   const bounds = shape.reduce((box, [x, y]) => [
     Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y),
   ], [Infinity, Infinity, -Infinity, -Infinity]);
@@ -45,11 +50,16 @@ function prism(shape, depth, bevel = .04) {
     const nx = (yy - y) / l;
     const ny = (x - xx) / l;
     for (let row = 1; row < rings.length; row++) {
-      const [a, u] = rings[row - 1];
-      const [b, v] = rings[row];
-      const length = row === 2 ? 1 : Math.SQRT2;
-      const normal = [nx / length, ny / length, (row - 2) / length];
-      surface(vertices, [x*u,y*u,a], [xx*u,yy*u,a], [xx*v,yy*v,b], [x*v,y*v,b], normal, uv);
+      const [a,u,radialA,zA]=rings[row-1];
+      const [b,v,radialB,zB]=rings[row];
+      const na=[nx*radialA,ny*radialA,zA],nb=[nx*radialB,ny*radialB,zB];
+      const corners=[
+        [[x*u,y*u,a],na],[[xx*u,yy*u,a],na],[[xx*v,yy*v,b],nb],[[x*v,y*v,b],nb],
+      ];
+      for(const index of [0,1,2,0,2,3]) {
+        const [p,n]=corners[index];
+        point(vertices,p,n,uv(p));
+      }
     }
     triangle(vertices, [0,0,high], [x*.965,y*.965,high], [xx*.965,yy*.965,high], [0,0,1], uv);
     triangle(vertices, [0,0,low], [xx*.965,yy*.965,low], [x*.965,y*.965,low], [0,0,-1], uv);
@@ -143,10 +153,10 @@ function marking(size, paint) {
   return canvas;
 }
 
-const metal = [.195,.192,.177];
+const metal = [.166,.169,.168];
 const black = [.094,.097,.097];
 const ringBlack = [.075,.080,.079];
-const silver = [.61,.62,.59];
+const silver = [.64,.66,.66];
 const leather = [.115,.108,.096];
 const front = [-.07,-.109];
 
@@ -298,7 +308,10 @@ export function zenitParts() {
   for(let index=0;index<7;index++) {
     lens(ring(.591,.581,.009),metal,1.315+index*.012,{part:'focus',roughness:.33,alloy:.54});
   }
-  lens(lathe([[.582,-.061],[.55,-.052],[.46,-.032],[.36,-.018],[.24,-.007],[.12,-.001],[0,0]],128),
+  lens(lathe(Array.from({length:21},(_,i)=>{
+    const radius=.582*(1-i/20);
+    return [radius,-.073*Math.pow(radius/.582,2.03)];
+  }),160),
     [.21,.17,.125],1.300,{part:'focus',glass:true,roughness:.087});
   for (let i=0;i<7;i++) {
     const points = [[.18,-.045,0],[.51,-.238,0],[.58,.015,0],[.50,.292,0],[.23,.158,0],[.18,.070,0]];
