@@ -1,4 +1,4 @@
-import { makeOpeningScene } from './opening-scene.js?v=finish';
+import { makeOpeningScene } from './opening-scene.js?v=vhs';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');

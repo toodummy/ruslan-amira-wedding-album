@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=finish';
 import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=finish';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=vhs';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -155,6 +155,9 @@ void main() {
   } else if(u_kind==11.) {
     roughness=.31;
     metal=.73;
+  } else if(u_kind==16.) {
+    gl_FragColor=vec4(u_color*.73,1.);
+    return;
   } else if(u_kind==15.) {
     vec3 lace=fabric(vec2(1.,1.),vec2(v_world.z*.79,v_world.y*1.22));
     float thread=smoothstep(.62,.87,luminance(lace));
@@ -192,13 +195,20 @@ void main() {
   color+=area*fields.b*vec3(.85,.91,1.)*specular(base,metal,roughness,n,view,lower)*.38;
   color+=env*(.021+.078*fresnel)*(1.-roughness)*(.5+.5*ambient);
   if(u_kind==10.) {
-    vec2 image=vec2(dot(reflected,vec3(.72,0.,.68)),reflected.y);
-    vec2 pane=abs(image-vec2(.39,.10));
-    float reflection=(1.-smoothstep(.13,.218,pane.x))*(1.-smoothstep(.23,.34,pane.y));
-    float bars=.81+.19*smoothstep(.007,.035,abs(image.x-.34));
-    float vignette=smoothstep(.21,.68,length(v_uv-.5));
-    color=base*.60+env*(.059+.28*fresnel)+vec3(.35,.41,.41)*reflection*bars*.37;
-    color*=1.-.51*vignette;
+    // Reflect the actual window plane; a photograph projected onto curved glass bends the room.
+    float travel=(2.63-v_world.x)/max(.001,reflected.x);
+    vec3 hit=v_world+reflected*travel;
+    vec2 windowUV=(hit.zy-vec2(.88,.62))/vec2(3.18,1.88);
+    vec2 pane=abs(windowUV-.5);
+    float window=step(.02,reflected.x)*(1.-smoothstep(.37,.56,pane.x))*(1.-smoothstep(.37,.57,pane.y));
+    float mullions=.89+.11*smoothstep(.015,.052,abs(windowUV.x-.49));
+    float sky=.60+.40*smoothstep(-.4,.75,reflected.y);
+    float edge=smoothstep(.34,.70,length((v_uv-.5)*vec2(1.,.82)));
+    float overhead=smoothstep(.27,.99,v_uv.y)*smoothstep(-.52,.26,reflected.y);
+    color=base*(.73+.38*sky)*(1.-.29*edge)
+        +vec3(.009,.010,.011)*sky*(.62+1.64*fresnel)
+        +vec3(.012,.015,.016)*overhead
+        +vec3(.052,.056,.056)*window*mullions*(.40+.60*fresnel);
   }
   if(u_kind==12.) {
     float glint=pow(max(0.,dot(reflected,upper)),16.);
@@ -374,13 +384,13 @@ export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
   if (!gl) return null;
   const [environment,rugImage,landscapeImage,fabricsImage,materialsImage,leatherImage,lightImage]=await Promise.all([
-    loadImage('objects/bedroom-preview.webp'),
+    loadImage('objects/bedroom-vhs-preview.webp'),
     loadImage('objects/bedroom-rug-detail.webp'),
     loadImage('objects/bedroom-landscape.webp'),
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp'),
+    loadImage('objects/bedroom-window-light.webp?v=vhs'),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
   const prefix=derivatives ? '#extension GL_OES_standard_derivatives : enable\n#define ROOM_DERIVATIVES\n' : '';

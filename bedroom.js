@@ -25,8 +25,8 @@ const backdrop = {
   mattress: ['#b9a68d', 5], quilt: ['#b8a68a', 5], pillow: ['#cdb894', 5], piping: ['#bfab87', 5],
   sage: ['#a9a786', 13], lace: ['#f1e9d6', 6], sheer: ['#fff6e3', 15], drape: ['#a67b5d', 7], curtainHem: ['#ab805d', 5],
   daylight: ['#f8f0de', 8], radiator: ['#b4a78f', 0], painting: ['#ffffff', 9],
-  tvShell: ['#292729', 14], tvTrim: ['#494144', 14], tvGlass: ['#303133', 10], screenGasket: ['#302c2b', 14],
-  vents: ['#191819', 0], crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8],
+  tvShell: ['#292729', 14], tvTrim: ['#494144', 14], tvGlass: ['#393b3c', 10], screenGasket: ['#302c2b', 14],
+  vents: ['#191819', 0], tvLetter: ['#dedad0', 0], vcrDisplay: ['#70ba94', 16], crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8],
 };
 
 // Shared world coordinates keep the furniture and the article's camera in the same depth buffer.
@@ -291,7 +291,7 @@ export function bedroomMeshes() {
   plane('painting',1,1,(u,v)=>[mix(-1.265,-.175,u),mix(1.725,2.429,v),.228]);
 
   // CRT with a full-depth shell, convex glass, controls and ventilation.
-  const tv=pose([2.13,.0,3.98],-.74);
+  const tv=pose([1.86,.0,3.60],-.74);
   const tvBox=(material,x,y,z,w,h,d)=>box(material,tv([x,y,z]),[w,h,d],-.74);
   tvBox('darkWood',0,.604,0,.96,.083,.73);
   softBox('walnut',tv([0,.626,0]),[.99,.053,.76],.014,-.74);
@@ -301,23 +301,80 @@ export function bedroomMeshes() {
   for(const x of [-.37,.37]) for(const z of [-.27,.27]) {
     rod('darkWood',tv([x*.83,.08,z*.83]),tv([x,.58,z]),.033,8,.049);
   }
-  softBox('tvShell',tv([0,.956,-.035]),[.81,.58,.69],.076,-.74);
-  tvBox('tvShell',0,.720,.115,.74,.092,.43);
-  softBox('tvTrim',tv([0,.967,.319]),[.76,.503,.092],.035,-.74);
-  softBox('screenGasket',tv([-.047,.967,.362]),[.637,.455,.039],.019,-.74);
-  softBox('tvShell',tv([.304,.962,.365]),[.092,.425,.031],.009,-.74);
-  const screen=pose(tv([-.046,.967,.373]),-.74);
-  plane('tvGlass',30,22,(u,v)=>{
-    const x=2*u-1,y=2*v-1;
-    return screen([x*.290*(1-.05*Math.pow(y,10)),y*.202*(1-.072*Math.pow(x,10)),.016+.072*(1-x*x)*(1-y*y)]);
-  },false,true);
-  for(let i=0;i<12;i++) tvBox('vents',.308,1.011+i*.012,.386,.055,.0048,.005);
-  for(const [y,size] of [[.931,.050],[.854,.039]]) {
-    rounded('tvTrim',tv([.306,y,.388]),[size,size,.032],.75,-.74);
-    rod('vents',tv([.304,y-size*.31,.404]),tv([.312,y+size*.32,.404]),.0025,6);
+  const deckLift=.134;
+  const tube=([x,y,z])=>tv([x,y+deckLift,z]);
+  const tubeBox=(material,x,y,z,w,h,d)=>box(material,tube([x,y,z]),[w,h,d],-.74);
+  for(const x of [-.28,.28]) for(const z of [-.23,.20]) {
+    tubeBox('vents',x,.662,z,.10,.024,.093);
   }
-  for(const x of [.263,.293,.325,.353]) tvBox('vents',x,.778,.387,.016,.016,.012);
-  for(let i=0;i<9;i++) tvBox('vents',.399,.94+i*.027,-.015,.009,.010,.287);
+  softBox('tvShell',tube([0,.956,-.035]),[.81,.58,.69],.076,-.74);
+  tubeBox('tvShell',0,.720,.115,.74,.092,.43);
+  softBox('tvTrim',tube([0,.967,.319]),[.76,.503,.092],.035,-.74);
+  softBox('screenGasket',tube([-.047,.967,.362]),[.637,.455,.039],.019,-.74);
+  softBox('tvShell',tube([.304,.962,.365]),[.092,.425,.031],.009,-.74);
+  const screen=pose(tube([-.046,.967,.383]),-.74);
+  plane('tvGlass',40,30,(u,v)=>{
+    const a=2*u-1,b=2*v-1;
+    const x=a*.297*(1-.075*Math.pow(Math.abs(b),8));
+    const y=b*.207*(1-.095*Math.pow(Math.abs(a),8));
+    // A shallow, continuously curved faceplate, seated just forward of the rubber gasket.
+    const radius=1.80;
+    const sag=Math.sqrt(radius*radius-x*x-y*y)-radius;
+    return screen([x,y,.047+sag]);
+  },false,true);
+  for(let i=0;i<12;i++) tubeBox('vents',.308,1.011+i*.012,.386,.055,.0048,.005);
+  for(const [y,size] of [[.931,.050],[.854,.039]]) {
+    rounded('tvTrim',tube([.306,y,.388]),[size,size,.032],.75,-.74);
+    rod('vents',tube([.304,y-size*.31,.404]),tube([.312,y+size*.32,.404]),.0025,6);
+  }
+  for(const x of [.263,.293,.325,.353]) tubeBox('vents',x,.778,.387,.016,.016,.012);
+  for(let i=0;i<9;i++) tubeBox('vents',.399,.94+i*.027,-.015,.009,.010,.287);
+
+
+  // VHS deck underneath the CRT: loading door, fluorescent clock and physical buttons.
+  softBox('tvShell',tv([0,.726,-.024]),[.780,.122,.705],.019,-.74);
+  softBox('tvTrim',tv([0,.724,.337]),[.768,.112,.058],.011,-.74);
+  tvBox('vents',-.132,.735,.367,.440,.051,.005);
+  softBox('tvShell',tv([-.132,.736,.371]),[.414,.032,.010],.004,-.74);
+  tvBox('vents',.214,.731,.367,.180,.038,.006);
+  for(const x of [-.314,-.274,-.234,-.194,-.154,.319,.347]) {
+    tvBox('tvShell',x,.682,.371,.025,.013,.011);
+  }
+  for(let i=0;i<9;i++) tvBox('vents',.075+i*.030,.788,-.267,.014,.005,.100);
+  const line=(material,anchor,x1,y1,x2,y2,width)=>{
+    const magnitude=Math.hypot(x2-x1,y2-y1);
+    const dx=-(y2-y1)*width/(2*magnitude);
+    const dy=(x2-x1)*width/(2*magnitude);
+    plane(material,1,1,(u,v)=>anchor([mix(x1,x2,u)+dx*(2*v-1),mix(y1,y2,u)+dy*(2*v-1),0]));
+  };
+  const glyphs={
+    J:[[0,.24,.18,0],[.18,0,.56,0],[.56,0,.72,.20],[.72,.20,.72,1]],
+    V:[[0,1,.38,0],[.38,0,.76,1]],
+    C:[[.72,.86,.53,1],[.53,1,.14,1],[.14,1,0,.77],[0,.77,0,.23],[0,.23,.14,0],[.14,0,.53,0],[.53,0,.72,.14]],
+    H:[[0,0,0,1],[.70,0,.70,1],[0,.48,.70,.48]],
+    S:[[.70,1,.07,1],[.07,1,0,.60],[0,.60,.66,.46],[.66,.46,.72,.13],[.72,.13,.58,0],[.58,0,0,0]],
+  };
+  const badge=(text,anchor,height)=>{
+    [...text].forEach((letter,i)=>{
+      for(const [x,y,xx,yy] of glyphs[letter]) {
+        line('tvLetter',anchor,(i+x)*height,y*height,(i+xx)*height,yy*height,height*.11);
+      }
+    });
+  };
+  badge('JVC',pose(tube([-.068,.726,.378]),-.74),.016);
+  badge('JVC',pose(tv([-.355,.753,.373]),-.74),.0105);
+  badge('VHS',pose(tv([-.038,.730,.378]),-.74),.008);
+  const display=pose(tv([.160,.721,.372]),-.74);
+  const bars=[[0,1,.55,1],[.55,1,.55,.54],[.55,.46,.55,0],[0,0,.55,0],[0,0,0,.46],[0,.54,0,1],[0,.5,.55,.5]];
+  const numbers=[[1,2],[0,1,6,4,3],[0,1,2,3,4,5],[0,1,2,3,4,5]];
+  numbers.forEach((segments,index)=>{
+    const x=index*.019+(index>1?.009:0);
+    for(const segment of segments) {
+      const [a,b,c,d]=bars[segment];
+      line('vcrDisplay',display,x+a*.019,b*.016,x+c*.019,d*.016,.0016);
+    }
+  });
+  for(const y of [.005,.012]) line('vcrDisplay',display,.034,y,.0352,y,.0017);
 
   // Brass chandelier and cut-glass pendants.
   const chandelier=[-.27,2.51,2.47];
