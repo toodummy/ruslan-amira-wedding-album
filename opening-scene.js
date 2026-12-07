@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=finish';
 import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=vhs';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=jvc-reference';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -384,13 +384,13 @@ export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
   if (!gl) return null;
   const [environment,rugImage,landscapeImage,fabricsImage,materialsImage,leatherImage,lightImage]=await Promise.all([
-    loadImage('objects/bedroom-vhs-preview.webp'),
+    loadImage('objects/bedroom-jvc-preview.webp'),
     loadImage('objects/bedroom-rug-detail.webp'),
     loadImage('objects/bedroom-landscape.webp'),
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=vhs'),
+    loadImage('objects/bedroom-window-light.webp?v=jvc-reference'),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
   const prefix=derivatives ? '#extension GL_OES_standard_derivatives : enable\n#define ROOM_DERIVATIVES\n' : '';
