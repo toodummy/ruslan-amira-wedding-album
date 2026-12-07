@@ -36,7 +36,7 @@ const text = {
     editionsLabel: "Photo edition",
     editions: {
       original: { name: "Original crop", note: "The original print, straightened and cropped to the photograph." },
-      restored: { name: "Restored", note: "Visible print damage repaired. Original tones and details preserved." },
+      restored: { name: "Restored", note: "Dust, scratches, and haze reduced in a clean black-and-white restoration." },
       color: { name: "Restored in color", note: "A restrained, interpretive colorization of the restored print." },
       couple: { name: "Couple only", note: "Guests removed from the original ceremony setting." },
       "couple-color": { name: "Couple in color", note: "The couple-only portrait with interpretive color." },
@@ -77,7 +77,7 @@ const text = {
     editionsLabel: "Версия снимка",
     editions: {
       original: { name: "Оригинал", note: "Исходный снимок выровнен и обрезан по краям фотографии." },
-      restored: { name: "Ретушь", note: "Убраны заметные дефекты отпечатка. Сохранены исходные тона и детали." },
+      restored: { name: "Ретушь", note: "Пыль, царапины и дымка уменьшены. Снимок восстановлен в чёрно-белом виде." },
       color: { name: "Ретушь в цвете", note: "Версия восстановленного снимка с воссозданными цветами." },
       couple: { name: "Только молодожёны", note: "Из кадра убраны гости." },
       "couple-color": { name: "Молодожёны в цвете", note: "Портрет молодожёнов с воссозданными цветами." },
@@ -172,7 +172,7 @@ function updateLanguage(language) {
 }
 
 function editionVersion(key) {
-  if (key === "restored") return "?v=gentle-restoration";
+  if (key === "restored") return "?v=deep-restoration";
   return editions[key].portrait ? "?v=ceremony" : "";
 }
 
