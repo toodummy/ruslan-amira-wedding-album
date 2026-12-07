@@ -1,8 +1,10 @@
-import { makeOpeningScene } from './opening-scene.js?v=jvc-reference';
+import { makeOpeningScene } from './opening-scene.js?v=viewfinder';
+import { photoReveal } from './bedroom.js?v=viewfinder';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
 const canvas = opening.querySelector('.opening-3d');
+const photo = opening.querySelector('.opening-screen img');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hasFinePointer = window.matchMedia('(pointer: fine)');
 
@@ -10,6 +12,8 @@ let drawScene;
 let frame = 0;
 let width = 0;
 let height = 0;
+let photoWidth = 1;
+let photoHeight = 1;
 let travel = 1;
 let lastProgress = -1;
 let lastDraw = 0;
@@ -36,13 +40,16 @@ function drawOpening(time) {
   const moved = lastProgress !== progress;
   if (moved) {
     lastProgress = progress;
-    const reveal = easeBetween(.80, .99, progress);
+    const reveal = photoReveal(progress);
+    const shutter = easeBetween(.927,.935,progress)*(1-easeBetween(.939,.956,progress));
     const variables = {
       '--title-alpha': 1 - easeBetween(.02, .25, progress),
       '--title-lift': `${-24 * easeBetween(0, .66, progress)}px`,
       '--screen-alpha': reveal,
       '--screen-scale': .84 + .16 * reveal,
       '--iris': `${13 + 106 * reveal}%`,
+      '--finder-alpha': easeBetween(.872,.926,progress),
+      '--finder-shutter': shutter * .94,
       '--progress': progress,
     };
     Object.entries(variables).forEach(([name, value]) => opening.style.setProperty(name, value));
@@ -58,7 +65,14 @@ function drawOpening(time) {
       pointerY:motion.matches ? 0 : pointerY,
       time:time/1000,motion:!motion.matches,
     });
-    if (scene) opening.classList.add('has-3d');
+    if (scene) {
+      const expand = easeBetween(.940,.995,progress);
+      const fit = Math.min(1, scene.finderWidth*width/photoWidth, scene.finderHeight*height/photoHeight)*.92;
+      opening.style.setProperty('--finder-inset-x', 50*(1-scene.finderWidth)*(1-expand)+'%');
+      opening.style.setProperty('--finder-inset-y', 50*(1-scene.finderHeight)*(1-expand)+'%');
+      opening.style.setProperty('--finder-photo-scale', fit+(1-fit)*expand);
+      opening.classList.add('has-3d');
+    }
     needsDraw=false;
     lastDraw=time;
   }
@@ -73,6 +87,8 @@ function queueOpening() {
 function measureOpening() {
   width=stage.clientWidth;
   height=stage.clientHeight;
+  photoWidth=Math.max(1,photo.offsetWidth);
+  photoHeight=Math.max(1,photo.offsetHeight);
   travel=Math.max(1,opening.offsetHeight-stage.offsetHeight);
   needsDraw=true;
   queueOpening();
@@ -120,6 +136,7 @@ new IntersectionObserver(([entry])=>{
 }).observe(stage);
 window.addEventListener('scroll',queueOpening,{passive:true});
 window.addEventListener('resize',measureOpening,{passive:true});
+photo.addEventListener('load',measureOpening);
 motion.addEventListener('change',setOpeningMotion);
 document.addEventListener('visibilitychange',queueOpening);
 setOpeningMotion();

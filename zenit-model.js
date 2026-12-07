@@ -1,4 +1,5 @@
 const TAU = Math.PI * 2;
+export const zenitEyepiece = [.06,.96,-.571];
 
 function point(data, p, n, uv) {
   data.push(...p, ...n, ...uv);
@@ -255,8 +256,30 @@ export function zenitParts() {
   add(prism(roundedOutline(.67,1.26,.084),.055),leather,[-1.42,-.19,.39],{grain:.85,skin:true});
   add(prism(roundedOutline(.64,1.24,.083),.055),leather,[1.44,-.19,.39],{grain:.85,skin:true});
   add(prism(roundedOutline(2.94,1.48,.10),.07),leather,[0,-.10,-.39],{grain:.78,skin:true});
-  add(prism(roundedOutline(.64,.42,.065),.12),black,[.06,.96,-.41],{roughness:.32});
-  add(prism(roundedOutline(.37,.21,.03),.05),[.14,.20,.205],[.06,.96,-.485],{roughness:.16});
+  const [eyex,eyey,eyez]=zenitEyepiece;
+  add(prism(roundedOutline(.67,.47,.075),.09),black,[eyex,eyey,-.431],{roughness:.40});
+  const finderCup=[];
+  const profiles=[
+    [roundedOutline(.663,.469,.084),-.471],
+    [roundedOutline(.706,.508,.090),-.543],
+    [roundedOutline(.683,.485,.084),eyez],
+    [roundedOutline(.410,.288,.055),eyez],
+    [roundedOutline(.371,.251,.048),-.512],
+  ];
+  for(let layer=1;layer<profiles.length;layer++) {
+    const [last,back]=profiles[layer-1];
+    const [next,front]=profiles[layer];
+    for(let i=0;i<last.length;i++) {
+      const j=(i+1)%last.length;
+      const a=[...last[i],back], b=[...last[j],back], c=[...next[j],front], d=[...next[i],front];
+      const u=b.map((x,k)=>x-a[k]),v=d.map((x,k)=>x-a[k]);
+      const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const length=Math.hypot(...cross)||1;
+      surface(finderCup,a,b,c,d,cross.map(x=>-x/length),()=>[0,0]);
+    }
+  }
+  add(finderCup,[.047,.052,.050],[eyex,eyey,0],{roughness:.66,grain:.24});
+  add(prism(roundedOutline(.373,.255,.047),.020,.006),[.071,.103,.098],[eyex,eyey,-.509],{roughness:.22,alloy:.27});
   [-1,1].forEach(side => {
     add(prism(roundedOutline(.76,1.26,.06),.06),leather,[side*1.79,-.12,0],{rotation:[0,side*Math.PI/2,0],grain:.8,skin:true});
     add(ring(.14,.062,.07),metal,[side*1.85,.61,-.02],{rotation:[0,side*Math.PI/2,0],roughness:.25});
