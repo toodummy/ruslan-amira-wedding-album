@@ -1,5 +1,5 @@
-import { makeOpeningScene } from './opening-scene.js?v=zenit-et';
-import { photoReveal } from './bedroom.js?v=zenit-et';
+import { makeOpeningScene } from './opening-scene.js?v=round-lens';
+import { photoReveal } from './bedroom.js?v=round-lens';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
@@ -67,9 +67,11 @@ function drawOpening(time) {
     });
     if (scene) {
       const expand = easeBetween(.940,.995,progress);
-      const fit = Math.min(1, scene.finderWidth*width/photoWidth, scene.finderHeight*height/photoHeight)*.92;
-      opening.style.setProperty('--finder-radius-x', (50*scene.finderWidth*(1-expand)+75*expand)+'%');
-      opening.style.setProperty('--finder-radius-y', (50*scene.finderHeight*(1-expand)+75*expand)+'%');
+      const coverRadius = Math.hypot(width,height)/2 + 1;
+      const eyepieceRadius = Math.min(scene.finderRadius,coverRadius);
+      const radius = eyepieceRadius+(coverRadius-eyepieceRadius)*expand;
+      const fit = Math.min(1,1.92*eyepieceRadius/Math.hypot(photoWidth,photoHeight));
+      opening.style.setProperty('--finder-radius', radius+'px');
       opening.style.setProperty('--finder-photo-scale', fit+(1-fit)*expand);
       opening.classList.add('has-3d');
     }

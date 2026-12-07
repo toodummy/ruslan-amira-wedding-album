@@ -6,8 +6,7 @@
   --iris: 15%;
   --finder-alpha: 0;
   --finder-photo-scale: .1;
-  --finder-radius-x: 7%;
-  --finder-radius-y: 5%;
+  --finder-radius: 0px;
   --finder-shutter: 0;
   --progress: 0;
   --footer-lift: 75px;
@@ -59,7 +58,7 @@
 }
 .has-3d .opening-screen {
   opacity: var(--finder-alpha);
-  clip-path: ellipse(var(--finder-radius-x) var(--finder-radius-y) at 50% 50%);
+  clip-path: circle(var(--finder-radius) at 50% 50%);
 }
 .has-3d .opening-screen::after {
   content: "";

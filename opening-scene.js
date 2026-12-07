@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=zenit-et';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=round-lens';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;

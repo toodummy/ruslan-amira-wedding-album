@@ -516,12 +516,11 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const view=lookAt(eye,target);
   const project=projection(aspect,mix(mix(1.00,1.52,phone),.77,closeup));
   const root=[mount,angle,size].reduce(multiply,view);
-  const finderProjection=project[5]*scale/(2*Math.max(.09,eye[2]-eyepiece[2]));
+  const finderRadius=zenitEyepieceDiameter*project[5]*scale*h/(4*Math.max(.09,eye[2]-eyepiece[2]));
 
   return {
     root, view, project, roomProject:multiply(project,view), eye,
-    finderWidth:Math.min(1,zenitEyepieceDiameter*finderProjection/aspect),
-    finderHeight:Math.min(1,zenitEyepieceDiameter*finderProjection),
+    finderRadius,
     reveal:photoReveal(p), p, orbit:turn, approach:closeup, turn,
     close, focusSpin:2.15*turn+(motion?Math.sin(time*.9)*.035*lift:0), glint:p*4.1,
   };
