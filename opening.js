@@ -1,10 +1,9 @@
-import { makeOpeningScene } from './opening-scene.js?v=round-lens';
-import { photoReveal } from './bedroom.js?v=round-lens';
+import { makeOpeningScene } from './opening-scene.js?v=eyepiece-flow';
+import { photoReveal } from './bedroom.js?v=eyepiece-flow';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
 const canvas = opening.querySelector('.opening-3d');
-const photo = opening.querySelector('.opening-screen img');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hasFinePointer = window.matchMedia('(pointer: fine)');
 
@@ -12,10 +11,9 @@ let drawScene;
 let frame = 0;
 let width = 0;
 let height = 0;
-let photoWidth = 1;
-let photoHeight = 1;
 let travel = 1;
 let lastProgress = -1;
+let previousFrameTime = 0;
 let lastDraw = 0;
 let visible = true;
 let needsDraw = true;
@@ -32,7 +30,12 @@ function easeBetween(start, end, value) {
 function drawOpening(time) {
   frame = 0;
   const traveled = -opening.getBoundingClientRect().top;
-  const progress = motion.matches ? 0 : Math.min(1, Math.max(0, traveled / travel));
+  const desired = motion.matches ? 0 : Math.min(1,Math.max(0,traveled/travel));
+  const delta = Math.min(50,Math.max(0,time-previousFrameTime));
+  previousFrameTime = time;
+  const follow = !motion.matches && visible && lastProgress>=0 &&
+    (lastProgress>.77 || desired>.77) && Math.abs(desired-lastProgress)>.0001;
+  const progress = follow ? lastProgress+(desired-lastProgress)*(1-Math.exp(-delta/55)) : desired;
   const movingPointer = Math.abs(targetX-pointerX) + Math.abs(targetY-pointerY) > .002;
   const liveMotion = canvas.dataset.renderer==='webgl' && progress>.06 && progress<.89;
   const idle = Boolean(drawScene && visible && hasFinePointer.matches && !motion.matches
@@ -41,15 +44,13 @@ function drawOpening(time) {
   if (moved) {
     lastProgress = progress;
     const reveal = photoReveal(progress);
-    const shutter = easeBetween(.927,.935,progress)*(1-easeBetween(.939,.956,progress));
     const variables = {
       '--title-alpha': 1 - easeBetween(.02, .25, progress),
       '--title-lift': `${-24 * easeBetween(0, .66, progress)}px`,
       '--screen-alpha': reveal,
       '--screen-scale': .84 + .16 * reveal,
       '--iris': `${13 + 106 * reveal}%`,
-      '--finder-alpha': easeBetween(.872,.926,progress),
-      '--finder-shutter': shutter * .94,
+      '--finder-alpha': easeBetween(.802,.870,progress),
       '--progress': progress,
     };
     Object.entries(variables).forEach(([name, value]) => opening.style.setProperty(name, value));
@@ -66,20 +67,15 @@ function drawOpening(time) {
       time:time/1000,motion:!motion.matches,
     });
     if (scene) {
-      const expand = easeBetween(.940,.995,progress);
-      const coverRadius = Math.hypot(width,height)/2 + 1;
-      const eyepieceRadius = Math.min(scene.finderRadius,coverRadius);
-      const radius = eyepieceRadius+(coverRadius-eyepieceRadius)*expand;
-      const fit = Math.min(1,1.92*eyepieceRadius/Math.hypot(photoWidth,photoHeight));
-      opening.style.setProperty('--finder-radius', radius+'px');
-      opening.style.setProperty('--finder-photo-scale', fit+(1-fit)*expand);
+      opening.style.setProperty('--finder-radius', scene.finderRadius+'px');
+      opening.style.setProperty('--finder-photo-scale', scene.finderScale);
       opening.classList.add('has-3d');
     }
     needsDraw=false;
     lastDraw=time;
   }
 
-  if (idle) queueOpening();
+  if (idle || follow) queueOpening();
 }
 
 function queueOpening() {
@@ -89,8 +85,6 @@ function queueOpening() {
 function measureOpening() {
   width=stage.clientWidth;
   height=stage.clientHeight;
-  photoWidth=Math.max(1,photo.offsetWidth);
-  photoHeight=Math.max(1,photo.offsetHeight);
   travel=Math.max(1,opening.offsetHeight-stage.offsetHeight);
   needsDraw=true;
   queueOpening();
@@ -138,7 +132,6 @@ new IntersectionObserver(([entry])=>{
 }).observe(stage);
 window.addEventListener('scroll',queueOpening,{passive:true});
 window.addEventListener('resize',measureOpening,{passive:true});
-photo.addEventListener('load',measureOpening);
 motion.addEventListener('change',setOpeningMotion);
 document.addEventListener('visibilitychange',queueOpening);
 setOpeningMotion();

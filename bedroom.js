@@ -474,19 +474,19 @@ function lookAt(eye, target) {
 }
 
 export const bedroomWindowPosition = [2.43,2.18,2.39];
-function projection(aspect, angle) {
-  const f=1/Math.tan(angle/2), near=.055,far=28;
+function projection(aspect, focal, near) {
+  const f=focal,far=28;
   return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
 }
 
-export const photoReveal = progress => smooth(.868,.997,progress);
+export const photoReveal = progress => smooth(.802,.997,progress);
 
 export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}) {
   const aspect=w/h, phone=1-smooth(.62,1.1,aspect);
   const enter=smooth(0,.43,p), focus=smooth(.20,.65,p), closeup=smooth(.54,.84,p);
   const lift=smooth(.50,.73,p), turn=smooth(.60,.83,p), close=smooth(.72,.90,p);
   const flip=smooth(.548,.785,p);
-  const lock=smooth(.651,.785,p), push=smooth(.785,.959,p);
+  const lock=smooth(.651,.785,p), push=smooth(.785,.997,p);
   const modelPosition=[bedroomCameraSeat[0]-.03*lift,bedroomCameraSeat[1]+.14+.135*lift,bedroomCameraSeat[2]+.15*lift];
   const mount=unit();
   mount.set(modelPosition,12);
@@ -511,17 +511,23 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
     mix(mix(1.37,1.15,phone),modelPosition[1]-.04*closeup,focus)+y*.18*steer,
     mix(2.20,.84,focus),
   ];
-  const eye=approach.map((value,i)=>i===2 ? mix(value,eyepiece[2]+.093,push) : mix(value,eyepiece[i],lock));
+  const focal=1/Math.tan(mix(mix(1.00,1.52,phone),.77,closeup)/2);
+  const projectionScale=zenitEyepieceDiameter*focal*scale*h/4;
+  const coverRadius=Math.hypot(w,h)/2+1;
+  const startDistance=approach[2]-eyepiece[2];
+  // Continue the same optical push until the round opening reaches the farthest corner.
+  const distance=startDistance*Math.pow(projectionScale/(coverRadius*startDistance),push);
+  const eye=[mix(approach[0],eyepiece[0],lock),mix(approach[1],eyepiece[1],lock),eyepiece[2]+distance];
   const target=aim.map((value,i)=>mix(value,eyepiece[i],lock));
   const view=lookAt(eye,target);
-  const project=projection(aspect,mix(mix(1.00,1.52,phone),.77,closeup));
+  const project=projection(aspect,focal,Math.min(.055,distance*.35));
   const root=[mount,angle,size].reduce(multiply,view);
-  const finderRadius=zenitEyepieceDiameter*project[5]*scale*h/(4*Math.max(.09,eye[2]-eyepiece[2]));
+  const finderRadius=push===1 ? coverRadius : projectionScale/distance;
 
   return {
     root, view, project, roomProject:multiply(project,view), eye,
-    finderRadius,
-    reveal:photoReveal(p), p, orbit:turn, approach:closeup, turn,
+    finderRadius, finderScale:finderRadius/coverRadius,
+    p, orbit:turn, approach:closeup, turn,
     close, focusSpin:2.15*turn+(motion?Math.sin(time*.9)*.035*lift:0), glint:p*4.1,
   };
 }

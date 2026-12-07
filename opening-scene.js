@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=round-lens';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=eyepiece-flow';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -442,7 +442,7 @@ export async function makeOpeningScene(canvas) {
     if (w<1 || h<1 || gl.isContextLost()) return;
     if (w!==width || h!==height) size(w,h);
     const frame=bedroomFrame(input);
-    if (frame.reveal>.998) return frame;
+    if (frame.finderScale>=1) return frame;
 
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(.20,.145,.107,1.);

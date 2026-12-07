@@ -7,7 +7,6 @@
   --finder-alpha: 0;
   --finder-photo-scale: .1;
   --finder-radius: 0px;
-  --finder-shutter: 0;
   --progress: 0;
   --footer-lift: 75px;
   background: #21150f;
@@ -59,13 +58,6 @@
 .has-3d .opening-screen {
   opacity: var(--finder-alpha);
   clip-path: circle(var(--finder-radius) at 50% 50%);
-}
-.has-3d .opening-screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #110d0c;
-  opacity: var(--finder-shutter);
 }
 .opening-screen img {
   width: min(82vw, calc(69svh * 1280 / 1460), 900px);
