@@ -1,5 +1,6 @@
 const TAU = Math.PI * 2;
-export const zenitEyepiece = [.06,.96,-.571];
+export const zenitEyepiece = [.012,.709,-.574];
+export const zenitEyepieceDiameter = .435;
 
 function point(data, p, n, uv) {
   data.push(...p, ...n, ...uv);
@@ -87,6 +88,7 @@ function lathe(profile, sides = 80, teeth = 0) {
     const [r0, z0] = profile[row - 1];
     const [r1, z1] = profile[row];
     const length = Math.hypot(z1-z0, r1-r0);
+    if (length < 1e-8) continue;
     for (let i = 0; i < sides; i++) {
       const a = i * TAU / sides;
       const b = (i + 1) * TAU / sides;
@@ -129,6 +131,12 @@ const strokes = {
   I: [[.5,0,.5,1]],
   T: [[0,1,1,1],[.5,1,.5,0]],
   L: [[0,1,0,0],[0,0,1,0]],
+  З: [[0,.84,.15,1],[.15,1,.75,1],[.75,1,.98,.79],[.98,.79,.74,.55],
+       [.74,.55,.32,.52],[.74,.55,.99,.29],[.99,.29,.75,.02],[.75,.02,.15,.02],[.15,.02,0,.15]],
+  Е: [[0,1,0,0],[0,1,.99,1],[0,.51,.84,.51],[0,0,.99,0]],
+  Н: [[0,1,0,0],[0,.52,1,.52],[1,0,1,1]],
+  И: [[0,1,0,0],[0,0,1,1],[1,1,1,0]],
+  Т: [[0,1,1,1],[.5,1,.5,0]],
 };
 
 function engravedWord(word, width, height, thickness) {
@@ -157,17 +165,18 @@ function marking(size, paint) {
 const metal = [.166,.169,.168];
 const black = [.094,.097,.097];
 const ringBlack = [.075,.080,.079];
-const silver = [.64,.66,.66];
+const silver = [.69,.704,.695];
+const satin = [.544,.567,.563];
 const leather = [.115,.108,.096];
-const front = [-.07,-.109];
+const front = [.10,-.137];
 
 export function zenitParts() {
   const parts = [];
   const add = (mesh, color, position, options = {}) => parts.push({mesh,color,position,...options});
-  const body = prism(roundedOutline(3.62,1.96,.14),.80,.095);
-  const band = prism(roundedOutline(3.66,.15,.058),.83);
-  const base = prism(roundedOutline(3.61,.13,.058),.87,.026);
-  const cover = prism([[-.78,-.31],[.78,-.31],[.66,.06],[.30,.53],[-.29,.53],[-.66,.06]],.74,.07);
+  const body = prism(roundedOutline(3.64,1.98,.145),.815,.083);
+  const shoulder = prism(roundedOutline(3.677,.624,.120),.875,.069);
+  const base = prism(roundedOutline(3.665,.137,.062),.872,.036);
+  const cover = prism([[-.807,-.365],[.83,-.365],[.74,.005],[.369,.466],[-.317,.466],[-.707,.005]],.846,.085);
 
   const lensName = marking(1024, (ctx, size) => {
     const center = size / 2;
@@ -225,61 +234,60 @@ export function zenitParts() {
       ctx.restore();
     });
   });
-  const prismMark = marking(256,(ctx,size) => {
-    ctx.translate(size/2,size/2);
-    ctx.fillStyle='#cecbbb';
-    for (let i=0;i<5;i++) {
-      const height=40-8*Math.abs(i-2);
-      ctx.fillRect(-18+i*8,3-height,4,height);
-    }
-    ctx.strokeStyle='#cecbbb';ctx.lineWidth=2;
-    ctx.beginPath();
-    for(let i=0;i<5;i++) {
-      const x=-14+i*7,y=13+(i%2)*6;
-      ctx.moveTo(x+4,y);ctx.arc(x,y,4,0,TAU);
-    }
-    ctx.stroke();
-  });
 
-  add(body,black,[0,0,0],{roughness:.40});
-  add(band,metal,[0,.894,0],{roughness:.28,alloy:.47});
-  add(base,ringBlack,[0,-.963,0],{roughness:.35,alloy:.55});
-  add(prism(roundedOutline(3.55,.025,.011),.82,.009),metal,[0,-1.018,0],{roughness:.37,alloy:.50});
+  add(body,black,[0,-.024,0],{roughness:.44});
+  add(prism(roundedOutline(3.669,.040,.017),.864,.015),ringBlack,[0,.375,0],{roughness:.48});
+  add(base,satin,[0,-.977,0],{roughness:.30,alloy:.81});
+  add(prism(roundedOutline(3.52,.027,.011),.815,.009),metal,[0,-1.016,0],{roughness:.45,alloy:.64});
   for(const x of [-1.36,1.36]) {
-    add(prism(roundedOutline(.42,.051,.021),.51,.018),ringBlack,[x,-1.054,0],{roughness:.62});
+    add(prism(roundedOutline(.42,.051,.021),.50,.016),ringBlack,[x,-1.052,0],{roughness:.62});
   }
-  add(cover,black,[.06,1.05,-.015],{roughness:.34});
-  add(plate(1.36,.74),silver,[.06,1.17,.360],{texture:prismMark});
-  add(prism(roundedOutline(1.54,.36,.043),.104,.026),black,[.06,.844,.417],{roughness:.34,alloy:.36});
-  add(engravedWord('ZENIT',1.28,.13,.011),[.78,.76,.67],[.13,.854,.470],{roughness:.7});
-  add(engravedWord('TTL',.48,.112,.009),[.78,.76,.67],[-1.42,.755,.492],{roughness:.7});
-  add(prism(roundedOutline(.67,1.26,.084),.055),leather,[-1.42,-.19,.39],{grain:.85,skin:true});
-  add(prism(roundedOutline(.64,1.24,.083),.055),leather,[1.44,-.19,.39],{grain:.85,skin:true});
-  add(prism(roundedOutline(2.94,1.48,.10),.07),leather,[0,-.10,-.39],{grain:.78,skin:true});
+  // Satin-finished aluminum shoulders surround the raised meter and prism assembly.
+  add(shoulder,satin,[0,.708,0],{roughness:.34,alloy:.80,brushed:true});
+  add(cover,satin,[.054,1.005,-.012],{roughness:.31,alloy:.83,brushed:true});
+  add(prism(roundedOutline(1.63,.376,.036),.118,.024),ringBlack,[.061,.824,.420],{roughness:.47});
+  add(prism(roundedOutline(1.52,.272,.018),.029,.007),[.173,.127,.084],[.061,.824,.487],{roughness:.51});
+  const grille=[];
+  const ribs=[];
+  for(let col=0;col<26;col++) {
+    const x=-.739+col*.057;
+    surface(grille,[x,-.133,0],[x+.011,-.133,0],[x+.011,.133,0],[x,.133,0],[0,0,1],()=>[0,0]);
+  }
+  for(let row=0;row<5;row++) {
+    const y=-.115+row*.0575;
+    surface(ribs,[-.744,y,0],[.744,y,0],[.744,y+.007,0],[-.744,y+.007,0],[0,0,1],()=>[0,0]);
+  }
+  add(grille,[.277,.194,.131],[.061,.824,.507],{roughness:.58});
+  add(ribs,[.283,.219,.158],[.061,.824,.509],{roughness:.52});
+  add(engravedWord('ЗЕНИТ',1.075,.157,.0095),[.104,.099,.083],[-1.243,.749,.439],{roughness:.66});
+  add(engravedWord('ET',.451,.162,.011),[.123,.117,.101],[1.362,.754,.439],{roughness:.65});
+
+  // Leatherette panels, lens throat, and the front self-timer lever.
+  add(prism(roundedOutline(1.25,1.29,.083),.036),leather,[-1.106,-.281,.421],{grain:.89,skin:true});
+  add(prism(roundedOutline(1.05,1.29,.085),.036),leather,[1.231,-.281,.421],{grain:.86,skin:true});
+  add(prism(roundedOutline(3.50,1.331,.090),.044),leather,[0,-.286,-.420],{grain:.87,skin:true});
+  add(prism(roundedOutline(1.30,1.36,.175),.105,.035),ringBlack,[.10,-.161,.414],{roughness:.40});
+  add(ring(.134,.075,.041),silver,[-.64,.624,.440],{roughness:.25,alloy:.90});
+  add(dial(.062,.031),metal,[-.64,.624,.477],{roughness:.48});
+  add(ring(.110,.077,.038),silver,[-1.08,.124,.442],{roughness:.30,alloy:.78});
+  add(dial(.072,.037),satin,[-1.08,.124,.470],{roughness:.37,alloy:.53});
+  add(prism(roundedOutline(.105,.457,.044),.071,.021),metal,[-1.025,-.229,.463],{rotation:[0,0,-.1],roughness:.43});
+  add(dial(.092,.040),ringBlack,[-1.024,-.448,.476],{roughness:.52,grain:.35});
+
+  // Rear prism cover and round, recessed viewfinder from the back reference.
   const [eyex,eyey,eyez]=zenitEyepiece;
-  add(prism(roundedOutline(.67,.47,.075),.09),black,[eyex,eyey,-.431],{roughness:.40});
-  const finderCup=[];
-  const profiles=[
-    [roundedOutline(.663,.469,.084),-.471],
-    [roundedOutline(.706,.508,.090),-.543],
-    [roundedOutline(.683,.485,.084),eyez],
-    [roundedOutline(.410,.288,.055),eyez],
-    [roundedOutline(.371,.251,.048),-.512],
-  ];
-  for(let layer=1;layer<profiles.length;layer++) {
-    const [last,back]=profiles[layer-1];
-    const [next,front]=profiles[layer];
-    for(let i=0;i<last.length;i++) {
-      const j=(i+1)%last.length;
-      const a=[...last[i],back], b=[...last[j],back], c=[...next[j],front], d=[...next[i],front];
-      const u=b.map((x,k)=>x-a[k]),v=d.map((x,k)=>x-a[k]);
-      const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-      const length=Math.hypot(...cross)||1;
-      surface(finderCup,a,b,c,d,cross.map(x=>-x/length),()=>[0,0]);
-    }
-  }
-  add(finderCup,[.047,.052,.050],[eyex,eyey,0],{roughness:.66,grain:.24});
-  add(prism(roundedOutline(.373,.255,.047),.020,.006),[.071,.103,.098],[eyex,eyey,-.509],{roughness:.22,alloy:.27});
+  const backPrism=prism([[-.363,-.426],[.363,-.426],[.363,.263],[.305,.626],[-.306,.626],[-.363,.263]],.104,.021);
+  add(backPrism,ringBlack,[eyex,.857,-.433],{roughness:.48});
+  const opticalAxis=[0,Math.PI,0];
+  const rear=(mesh,color,z,options={})=>add(mesh,color,[eyex,eyey,z],{rotation:opticalAxis,...options});
+  rear(ring(.318,zenitEyepieceDiameter/2,.077),ringBlack,eyez+.077,{roughness:.49});
+  rear(ring(.296,.266,.013),metal,eyez+.011,{roughness:.28,alloy:.52});
+  rear(ring(.259,.222,.011),ringBlack,eyez+.006,{roughness:.53});
+  for(let i=0;i<4;i++) rear(ring(.240-i*.004,.233-i*.004,.009),black,eyez+.01+i*.008,{roughness:.52});
+  rear(lathe([[.218,-.030],[.183,-.024],[.140,-.015],[.090,-.006],[.045,-.002],[0,0]],96),
+    [.210,.172,.103],eyez+.064,{roughness:.18,finder:true});
+  add(prism(roundedOutline(.608,.338,.049),.097,.025),ringBlack,[.954,.879,-.471],{roughness:.51,grain:.27});
+
   [-1,1].forEach(side => {
     add(prism(roundedOutline(.76,1.26,.06),.06),leather,[side*1.79,-.12,0],{rotation:[0,side*Math.PI/2,0],grain:.8,skin:true});
     add(ring(.14,.062,.07),metal,[side*1.85,.61,-.02],{rotation:[0,side*Math.PI/2,0],roughness:.25});
@@ -288,31 +296,26 @@ export function zenitParts() {
     add(dial(.057,.033),silver,[x,y,z],{roughness:.27,alloy:.90});
     add(plate(.077,.012),ringBlack,[x,y,z+.0335],{rotation:[0,0,angle],roughness:.57});
   }
-  screw(-1.64,.27,.418,-.46);
-  screw(-1.23,.15,.418,.73);
-  screw(1.55,.24,.418,.41);
-  screw(1.53,.71,.397,.94);
-  add(ring(.15,.077,.055),silver,[-.94,.62,.417],{roughness:.23,alloy:.94});
-  add(dial(.068,.045),ringBlack,[-.94,.62,.444],{roughness:.28});
+  screw(1.56,.507,.441,.94);
   add(dial(.17,.13,true),black,[1.29,.95,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.3});
-  add(dial(.28,.11,true),metal,[1.29,1.04,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.26,alloy:.54});
+  add(dial(.301,.104,true),metal,[1.29,1.055,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.26,alloy:.54});
   add(plate(.51,.51),silver,[1.29,1.152,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',texture:speedScale});
-  add(ring(.121,.063,.062),silver,[1.29,1.145,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.2,alloy:.95});
-  add(dial(.062,.038),metal,[1.29,1.17,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.22,alloy:.95});
+  add(ring(.155,.07,.054),silver,[1.29,1.154,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.2,alloy:.95});
+  add(dial(.098,.041),silver,[1.29,1.183,.02],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.22,alloy:.95});
   add(prism(roundedOutline(.47,.073,.026),.062,.024),ringBlack,[1.49,1.133,.084],{rotation:[-Math.PI/2,0,0],part:'shutter',roughness:.28});
-  add(dial(.28,.12,true),black,[-1.27,.95,-.035],{rotation:[-Math.PI/2,0,0],part:'rewind',roughness:.28});
-  add(dial(.24,.062),metal,[-1.27,1.073,-.035],{rotation:[-Math.PI/2,0,0],part:'rewind',roughness:.25,alloy:.64});
-  add(prism(roundedOutline(.35,.07,.022),.045,.013),silver,[-1.25,1.14,-.035],{rotation:[-Math.PI/2,0,0],part:'rewind',roughness:.25,alloy:.80});
-  add(dial(.095,.22),silver,[-.77,.94,.06],{rotation:[-Math.PI/2,0,0],roughness:.22});
-  add(dial(.194,.11,true),black,[-.44,.95,-.11],{rotation:[-Math.PI/2,0,0],part:'rewind',roughness:.28});
+  add(dial(.286,.104,true),black,[-1.27,1.014,-.035],{rotation:[-Math.PI/2,0,0],part:'rewind',roughness:.28});
+  add(dial(.248,.043),satin,[-1.27,1.065,-.035],{rotation:[-Math.PI/2,0,0],part:'rewind',roughness:.25,alloy:.64});
+  add(prism(roundedOutline(.335,.083,.022),.035,.012),silver,[-1.25,1.113,-.035],{rotation:[-Math.PI/2,0,0],part:'rewind',roughness:.25,alloy:.80});
+  add(dial(.076,.174),silver,[-.765,1.007,.055],{rotation:[-Math.PI/2,0,0],roughness:.22});
+  add(dial(.094,.023),silver,[-.765,1.171,.055],{rotation:[-Math.PI/2,0,0],roughness:.24,alloy:.91});
+  add(dial(.242,.134,true),ringBlack,[-.363,1.022,-.064],{rotation:[-Math.PI/2,0,0],roughness:.42});
+  add(dial(.215,.022),satin,[-.363,1.15,-.064],{rotation:[-Math.PI/2,0,0],roughness:.32,alloy:.75});
   add(prism(roundedOutline(.52,.34,.041),.063,.019),ringBlack,[.07,1.56,-.075],{rotation:[-Math.PI/2,0,0],roughness:.38});
   for(const x of [-.133,.273]) {
     add(prism(roundedOutline(.074,.35,.022),.042,.015),silver,[x,1.602,-.075],{rotation:[-Math.PI/2,0,0],roughness:.33,alloy:.82});
   }
   add(dial(.036,.014),[.49,.36,.19],[.07,1.592,-.08],{rotation:[-Math.PI/2,0,0],roughness:.28,alloy:.86});
-  add(prism(roundedOutline(.085,1.23,.037),.068,.019),metal,[-1.64,-.12,-.405],{roughness:.33,alloy:.49});
-  add(prism(roundedOutline(.62,.41,.028),.038,.013),ringBlack,[.73,-.25,-.432],{roughness:.47});
-  add(prism(roundedOutline(.49,.28,.018),.009,.004),[.24,.22,.18],[.73,-.25,-.455],{roughness:.65});
+  add(prism(roundedOutline(.081,1.20,.033),.061,.016),satin,[-1.705,-.230,-.425],{roughness:.43,alloy:.60});
 
   const lens = (mesh, color, z, options = {}) => add(mesh,color,[...front,z],options);
   lens(ring(.90,.73,.081),metal,.40,{roughness:.27,alloy:.77});

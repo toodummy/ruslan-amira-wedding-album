@@ -1,6 +1,6 @@
-import { zenitParts } from './zenit-model.js?v=viewfinder';
+import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=viewfinder';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=zenit-et';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -246,7 +246,7 @@ void main() {
 const fragmentCamera = `
 precision highp float;
 uniform vec3 u_color, u_window, u_roomUp;
-uniform float u_roughness, u_grain, u_glass, u_label, u_glint, u_skin, u_alloy, u_iris;
+uniform float u_roughness, u_grain, u_glass, u_label, u_glint, u_skin, u_alloy, u_iris, u_brushed, u_finder;
 uniform sampler2D u_labelMap, u_environment;
 varying vec3 v_world, v_local, v_normal;
 varying vec2 v_uv;
@@ -279,6 +279,8 @@ void main() {
   float patina = noise(details * vec2(183.,23.));
   float stipple = texture2D(u_labelMap,v_uv).r;
   float finish = mix(.97+.065*noise(details*228.),.85+noise(details*154.)*.25,u_grain);
+  float grainStroke=noise(details*vec2(116.,7.));
+  finish*=mix(1.,.976+.066*grainStroke,u_brushed);
   vec3 pigment = u_label > .5 ? ink.rgb : u_color;
   if (u_skin > .5) pigment *= .53 + stipple * 1.51;
   vec3 warm = vec3(1.,.92,.80);
@@ -321,6 +323,15 @@ void main() {
     color+=vec3(.14,.065,.168)*ghost+vec3(.10,.133,.076)*glimmer;
     color+=rimCoat*vec3(.077,.097,.079)*(.45+element*.55)+.11*p*cool;
     color*=.60+.40*mix(1.,aperture,u_iris);
+  }
+  if(u_finder>.5) {
+    float radius=length(v_local.xy)/.22;
+    float rim=smoothstep(.68,1.06,radius);
+    vec3 reflected=reflect(-v,n);
+    float sky=.59+.41*smoothstep(-.5,.41,reflected.y);
+    float viewGlint=pow(max(0.,dot(reflected,key)),13.);
+    color=mix(vec3(.207,.166,.105)*sky+ambient*.085+viewGlint*vec3(.22,.204,.162),
+      vec3(.039,.035,.022),rim*.78);
   }
   gl_FragColor = vec4(clamp(color,0.,1.),1.);
 }`;
@@ -384,7 +395,7 @@ export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
   if (!gl) return null;
   const [environment,rugImage,landscapeImage,fabricsImage,materialsImage,leatherImage,lightImage]=await Promise.all([
-    loadImage('objects/bedroom-jvc-preview.webp'),
+    loadImage('objects/bedroom-et-preview.webp'),
     loadImage('objects/bedroom-rug-detail.webp'),
     loadImage('objects/bedroom-landscape.webp'),
     loadImage('objects/bedroom-fabrics.webp'),
@@ -396,7 +407,7 @@ export async function makeOpeningScene(canvas) {
   const prefix=derivatives ? '#extension GL_OES_standard_derivatives : enable\n#define ROOM_DERIVATIVES\n' : '';
   const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection']);
   const camera=program(gl,vertexCamera,fragmentCamera,['position','normal','uv'],
-    ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','iris','environment','window','roomUp']);
+    ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','iris','environment','window','roomUp','brushed','finder']);
   const photo=texture(gl,environment);
   const rug=texture(gl,rugImage,true);
   const art=texture(gl,landscapeImage);
@@ -493,6 +504,8 @@ export async function makeOpeningScene(canvas) {
       gl.uniform1f(camera.u.label,part.label?1:0);
       gl.uniform1f(camera.u.skin,part.skin?1:0);
       gl.uniform1f(camera.u.alloy,part.alloy??.27);
+      gl.uniform1f(camera.u.brushed,part.brushed?1:0);
+      gl.uniform1f(camera.u.finder,part.finder?1:0);
       if(part.skin || part.label) bindTexture(gl,2,part.label??leather);
       bindMesh(gl,camera,part.mesh);
       gl.drawArrays(gl.TRIANGLES,0,part.count);

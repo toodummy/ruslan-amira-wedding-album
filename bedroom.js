@@ -1,4 +1,4 @@
-import { zenitEyepiece } from './zenit-model.js?v=viewfinder';
+import { zenitEyepiece, zenitEyepieceDiameter } from './zenit-model.js?v=zenit-et';
 import { multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
 
 const TAU = Math.PI * 2;
@@ -520,8 +520,8 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
 
   return {
     root, view, project, roomProject:multiply(project,view), eye,
-    finderWidth:Math.min(1,.410*finderProjection/aspect),
-    finderHeight:Math.min(1,.288*finderProjection),
+    finderWidth:Math.min(1,zenitEyepieceDiameter*finderProjection/aspect),
+    finderHeight:Math.min(1,zenitEyepieceDiameter*finderProjection),
     reveal:photoReveal(p), p, orbit:turn, approach:closeup, turn,
     close, focusSpin:2.15*turn+(motion?Math.sin(time*.9)*.035*lift:0), glint:p*4.1,
   };
