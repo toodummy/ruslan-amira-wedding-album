@@ -39,7 +39,7 @@ const backdrop = {
   mattress: ['#b9a68d', 5], quilt: ['#b8a68a', 5], pillow: ['#cdb894', 5], piping: ['#bfab87', 5],
   sage: ['#a9a786', 13], lace: ['#f1e9d6', 6], sheer: ['#fff6e3', 15], drape: ['#a67b5d', 7], curtainHem: ['#ab805d', 5],
   daylight: ['#f8f0de', 8], radiator: ['#b4a78f', 0], painting: ['#ffffff', 9],
-  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18], doorGlass: ['#423b33', 20],
+  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18], doorGlass: ['#423b33', 20], bedsidePhoto: ['#d9c8ac', 21],
 };
 
 // Shared world coordinates keep the furniture and the article's camera in the same depth buffer.
@@ -47,11 +47,11 @@ export function bedroomMeshes() {
   const groups = Object.fromEntries(Object.entries(backdrop).map(([id, [hex, kind]]) => [
     id, { color: [1,3,5].map(start => parseInt(hex.slice(start,start+2),16)/255), kind, vertices: [] },
   ]));
-  let doorPart=0;
+  let motionPart=0;
   const triangle = (material, points, uv, normals) => {
     const base=groups[material];
-    const key=material+'-door-'+doorPart;
-    const group=doorPart ? (groups[key]??={color:base.color,kind:base.kind,doorPart,vertices:[]}) : base;
+    const key=material+'-motion-'+motionPart;
+    const group=motionPart ? (groups[key]??={color:base.color,kind:base.kind,motionPart,vertices:[]}) : base;
     const face = normal(cross(subtract(points[1],points[0]), subtract(points[2],points[0])));
     points.forEach((p, i) => {
       const n=normals?.[i];
@@ -163,7 +163,7 @@ export function bedroomMeshes() {
     const hinge=openingX+side*(openingWidth/2-hingeInset);
     const yaw=0;
     const at=pose([hinge,leafBottom,roomEnd+hingeZOffset],yaw);
-    doorPart=side<0?1:0;
+    motionPart=side<0?1:0;
     const wood=(material,s,y,t,w,h,d,rounding=.005)=>
       softBox(material,at([direction*s,y,t]),[w,h,d],rounding,yaw);
     for(const s of [.055,leafWidth-.057]) wood('darkWood',s,leafHeight/2,0,.111,leafHeight,.071);
@@ -181,16 +181,16 @@ export function bedroomMeshes() {
       if(side<0) {
         const handleS=leafWidth-.069;
         wood('brass',handleS,.943,face*.048,.037,.145,.018,.005);
-        doorPart=2;
+        motionPart=2;
         rod('brass',at([handleS,.983,face*.058]),at([handleS,.983,face*.109]),.012,10);
         rod('brass',at([handleS,.983,face*.109]),at([handleS-.096,.983,face*.109]),.010,12);
-        doorPart=1;
+        motionPart=1;
       }
     }
     plane('doorGlass',1,1,(u,v)=>at([direction*mix(.109,leafWidth-.109,u),mix(glassBottom-.003,glassTop+.003,v),0]),side>0);
     for(const y of [.32,1.22,2.20]) rod('brass',at([0,y-.041,0]),at([0,y+.041,0]),.013,10);
   }
-  doorPart=0;
+  motionPart=0;
   const {centers,width,sill,head,glassX}=bedroomWindows;
   const half=width/2;
   const wallSpan=(from,to)=>{
@@ -365,16 +365,30 @@ export function bedroomMeshes() {
     }
   }
 
-  const bedsideTable=([bx,by,bz],widthScale)=>{
+  const bedsideTable=([bx,by,bz],widthScale,hasCameraTray=false)=>{
     const caseBox=(material,x,y,z,w,h,d,bevel=0)=>{
       const center=[bx+x*widthScale,y,bz+z],size=[w*widthScale,h,d];
       if(bevel) softBox(material,center,size,bevel);
       else box(material,center,size);
     };
-    caseBox('darkWood',0,.368,0,.73,.70,.74,.022);
+    if(hasCameraTray) {
+      caseBox('darkWood',0,.205,0,.73,.37,.74,.017);
+      caseBox('darkWood',0,.55,-.342,.73,.32,.053,.008);
+      for(const side of [-1,1]) caseBox('darkWood',side*.337,.55,.013,.056,.32,.69,.008);
+      caseBox('darkWood',0,.655,0,.73,.067,.74,.008);
+      caseBox('darkWood',0,.39,.025,.646,.028,.66,.005);
+    } else {
+      caseBox('darkWood',0,.368,0,.73,.70,.74,.022);
+    }
     caseBox('walnut',0,by-.035,0,.79,.07,.80,.018);
     caseBox('gold',0,.679,.374,.67,.023,.018);
     for(const y of [.51,.245]) {
+      if(hasCameraTray && y===.51) {
+        motionPart=3;
+        caseBox('walnut',0,.451,.19,.61,.024,.337,.005);
+        caseBox('darkWood',0,.495,.032,.607,.073,.018,.004);
+        for(const side of [-1,1]) caseBox('walnut',side*.294,.499,.188,.021,.078,.332,.004);
+      }
       caseBox('walnut',0,y,.379,.654,.210,.050,.012);
       caseBox('darkWood',0,y,.409,.609,.164,.018,.006);
       for(const side of [-1,1]) {
@@ -382,14 +396,25 @@ export function bedroomMeshes() {
         rod('brass',[bx+side*.111*widthScale,y,bz+.441],[bx+side*.086*widthScale,y-.019,bz+.461],.009,10);
       }
       rod('brass',[bx-.086*widthScale,y-.019,bz+.461],[bx+.086*widthScale,y-.019,bz+.461],.008,12);
+      motionPart=0;
     }
     plane('lace',42,36,(u,v)=>{
       const edge=.008*Math.cos(u*TAU*13)*Math.pow(Math.abs(v-.5)*2,10);
       return [bx+(-.35+.54*u)*widthScale,by+.004+.0008*Math.sin(u*76+v*63),bz+.145-.5*v+edge];
     },false,true);
   };
-  bedsideTable(bedroomCameraSeat,1);
+  bedsideTable(bedroomCameraSeat,1,true);
   bedsideTable([-2.51,bedroomCameraSeat[1],bedroomCameraSeat[2]],1);
+
+  // The original portrait sits in a small dark-wood frame with a brass inner edge.
+  const [photoX,photoY,photoZ]=bedroomCameraSeat;
+  const frameYaw=-.22;
+  const frameAt=pose([photoX+.139,photoY+.188,photoZ-.083],frameYaw);
+  const photoW=.165,photoH=photoW*848/464;
+  softBox('darkWood',frameAt([0,0,0]),[photoW+.055,photoH+.060,.026],.010,frameYaw);
+  softBox('brass',frameAt([0,0,.013]),[photoW+.017,photoH+.018,.010],.004,frameYaw);
+  plane('bedsidePhoto',1,1,(u,v)=>frameAt([(u-.5)*photoW,(v-.5)*photoH,.020]));
+  softBox('walnut',frameAt([0,-.179,-.014]),[photoW+.085,.018,.115],.005,frameYaw);
 
   // Closed wardrobe with three sliding leaves, each framed around a full-height mirror.
   const {mirrorX,near,far,bottom,top}=bedroomWardrobe;
@@ -529,11 +554,15 @@ function pivotRotation(rotation,pivot) {
   return matrix;
 }
 
-export function entranceTransforms(progress) {
+const trayTravel=progress=>.30*smooth(.577,.666,progress);
+
+export function roomTransforms(progress) {
   const leaf=pivotRotation([0,-1.44*smooth(.052,.178,progress),0],doorPivot);
   const press=smooth(.008,.057,progress)*(1-smooth(.12,.185,progress));
   const handle=pivotRotation([0,0,.48*press],handlePivot);
-  return [identityDoor,leaf,multiply(leaf,handle)];
+  const tray=unit();
+  tray[14]=trayTravel(progress);
+  return [identityDoor,leaf,multiply(leaf,handle),tray];
 }
 
 const walkthrough=[
@@ -543,7 +572,7 @@ const walkthrough=[
   [.391,[-2.24,1.65,5.60],[-.31,1.19,2.20]],
   [.506,[.20,1.50,4.53],[1.76,.91,4.95]],
   [.533,[.57,1.49,4.41],[1.74,.97,4.96]],
-  [.66,[bedroomCameraSeat[0]+.05,1.46,2.29],[bedroomCameraSeat[0],.90,.82]],
+  [.66,[bedroomCameraSeat[0]+.05,1.46,2.29],[bedroomCameraSeat[0],.61,1.10]],
 ];
 
 function walkthroughPose(progress) {
@@ -560,10 +589,16 @@ function walkthroughPose(progress) {
 export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}) {
   const aspect=w/h, phone=1-smooth(.62,1.1,aspect);
   const closeup=smooth(.62,.84,p);
-  const lift=smooth(.64,.75,p), turn=smooth(.60,.83,p), close=smooth(.72,.90,p);
-  const flip=smooth(.65,.785,p);
-  const lock=smooth(.651,.785,p), push=smooth(.785,.997,p);
-  const modelPosition=[bedroomCameraSeat[0]-.03*lift,bedroomCameraSeat[1]+.07+.135*lift,bedroomCameraSeat[2]+.15*lift];
+  const lift=smooth(.669,.760,p),turn=smooth(.686,.83,p),close=smooth(.73,.90,p);
+  const flip=smooth(.695,.785,p);
+  const lock=smooth(.710,.785,p),push=smooth(.785,.997,p);
+  const [seatX,seatY,seatZ]=bedroomCameraSeat;
+  const emerge=smooth(.669,.712,p),settle=smooth(.714,.760,p);
+  const modelPosition=[
+    seatX-.03*lift,
+    mix(.531,seatY+.205,emerge),
+    mix(seatZ+.205+trayTravel(p),seatZ+.15,settle),
+  ];
   const mount=unit();
   mount.set(modelPosition,12);
   const scale=.0595, size=unit();
@@ -578,7 +613,7 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   ));
   const steer=(1-lock)*smooth(.24,.40,p);
   const [pathEye,pathAim]=walkthroughPose(p);
-  const zenitFocus=smooth(.54,.66,p);
+  const zenitFocus=smooth(.622,.70,p);
   const approach=[
     pathEye[0]+x*.11*steer,
     mix(pathEye[1],1.12,closeup)+y*.13*steer,
@@ -587,7 +622,7 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const aim=[
     mix(pathAim[0],modelPosition[0]-.055*closeup,zenitFocus)+x*.13*steer,
     mix(pathAim[1],modelPosition[1]-.04*closeup,zenitFocus)+y*.18*steer,
-    mix(pathAim[2],.84,zenitFocus),
+    mix(pathAim[2],modelPosition[2]-.07*lift,zenitFocus),
   ];
   const focal=1/Math.tan(mix(mix(1.11,1.66,phone),.77,closeup)/2);
   const projectionScale=zenitEyepieceDiameter*focal*scale*h/4;
@@ -603,7 +638,7 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const finderRadius=push===1 ? coverRadius : projectionScale/distance;
 
   return {
-    root, view, project, roomProject:multiply(project,view), eye,doorTransforms:entranceTransforms(p),
+    root, view, project, roomProject:multiply(project,view), eye,objectTransforms:roomTransforms(p),
     finderRadius, finderScale:finderRadius/coverRadius,
     p, orbit:turn, approach:closeup, turn,
     close, focusSpin:2.15*turn+(motion?Math.sin(time*.9)*.035*lift:0), glint:p*4.1,

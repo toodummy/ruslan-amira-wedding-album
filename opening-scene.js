@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=door-walkthrough';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=zenit-drawer';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -170,7 +170,7 @@ void main() {
       gl_FragColor=vec4(vec3(1.,.945,.806),1.);
     }
     return;
-  } else if(u_kind==9.) {
+  } else if(u_kind==9. || u_kind==21.) {
     c=texture2D(u_art,v_uv).rgb;
     roughness=.64;
   } else if(u_kind==11.) {
@@ -205,8 +205,8 @@ void main() {
   illumination+=vec3(.31,.214,.148)*max(0.,dot(n,corner))*(.31+.69*ambient);
   illumination+=vec3(.14,.086,.051)*(.32+.68*ambient)*(1.-max(0.,n.y));
   if(v_world.y>.763 && v_world.y<.79 && n.y>.68) {
-    vec2 contact=(v_world.xz-u_cameraSeat.xz)*vec2(14.,21.);
-    illumination*=1.-.68*exp(-dot(contact,contact))*(1.-smoothstep(.50,.69,u_progress));
+    vec2 contact=(v_world.xz-(u_cameraSeat.xz+vec2(.139,-.083)))*vec2(14.,21.);
+    illumination*=1.-.42*exp(-dot(contact,contact));
   }
 
   vec3 base=linearColor(c);
@@ -492,14 +492,15 @@ function mirrorVisible(project) {
 export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
   if (!gl) return null;
-  const [environment,rugImage,landscapeImage,fabricsImage,materialsImage,leatherImage,lightImage,standBatches]=await Promise.all([
+  const [environment,rugImage,landscapeImage,bedsideImage,fabricsImage,materialsImage,leatherImage,lightImage,standBatches]=await Promise.all([
     loadImage('objects/bedroom-et-preview.webp'),
     loadImage('objects/bedroom-rug-detail.webp'),
     loadImage('objects/bedroom-landscape.webp'),
+    loadImage('objects/bedside-family-photo.webp').catch(()=>null),
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=door-walkthrough'),
+    loadImage('objects/bedroom-window-light.webp?v=zenit-drawer'),
     loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
@@ -510,11 +511,12 @@ export async function makeOpeningScene(canvas) {
   const photo=texture(gl,environment);
   const rug=texture(gl,rugImage,true);
   const art=texture(gl,landscapeImage);
+  const bedsidePhoto=bedsideImage ? texture(gl,bedsideImage) : null;
   const fabrics=texture(gl,fabricsImage,true);
   const materials=texture(gl,materialsImage);
   const leather=texture(gl,leatherImage);
-  const furniture=bedroomMeshes().map(({vertices,color,kind,doorPart})=>({
-    color,kind,doorPart,count:vertices.length/8,mesh:buffer(gl,vertices),
+  const furniture=bedroomMeshes().map(({vertices,color,kind,motionPart})=>({
+    color,kind,motionPart,count:vertices.length/8,mesh:buffer(gl,vertices),
   }));
   for (const {vertices,indices,color,kind,count} of standBatches) {
     furniture.push({color,kind,count,
@@ -564,7 +566,7 @@ export async function makeOpeningScene(canvas) {
     gl.uniform1f(room.u.progress,progress);
     gl.uniform3fv(room.u.cameraSeat,bedroomCameraSeat);
     bindTexture(gl,0,rug);
-    bindTexture(gl,1,art);
+
     bindTexture(gl,3,fabrics);
     bindTexture(gl,4,materials);
     bindTexture(gl,5,photo);
@@ -576,9 +578,11 @@ export async function makeOpeningScene(canvas) {
     gl.uniform1i(room.u.reflection,5);
     gl.uniform1i(room.u.bakedLight,6);
     function drawRoomPart(piece) {
-      gl.uniformMatrix4fv(room.u.object,false,frame.doorTransforms[piece.doorPart??0]);
+      if(piece.kind===9) bindTexture(gl,1,art);
+      if(piece.kind===21 && bedsidePhoto) bindTexture(gl,1,bedsidePhoto);
+      gl.uniformMatrix4fv(room.u.object,false,frame.objectTransforms[piece.motionPart??0]);
       gl.uniform3fv(room.u.color,piece.color);
-      gl.uniform1f(room.u.kind,piece.kind);
+      gl.uniform1f(room.u.kind,piece.kind===21 && !bedsidePhoto ? 0 : piece.kind);
       gl.uniform1f(room.u.vertexScale,piece.indexMesh ? 1/4096 : 1);
       if (piece.indexMesh) {
         bindStandMesh(gl,room,piece);
