@@ -1,4 +1,4 @@
-import { makeOpeningScene } from './opening-scene.js?v=bronze-stand';
+import { makeOpeningScene } from './opening-scene.js?v=bed-view';
 import { photoReveal } from './bedroom.js?v=bronze-stand';
 
 const opening = document.querySelector('.opening');

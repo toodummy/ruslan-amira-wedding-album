@@ -395,7 +395,7 @@ function bindMesh(gl, model, mesh) {
 }
 
 async function loadStand() {
-  const response=await fetch(new URL('./objects/jvc-bronze-stand.bin',import.meta.url));
+  const response=await fetch(new URL('./objects/jvc-bronze-stand.bin?v=bed-view',import.meta.url));
   if (!response.ok || !response.body) throw new Error('Unable to load the JVC furniture mesh.');
   const decompressed=response.body.pipeThrough(new DecompressionStream('gzip'));
   const data=await new Response(decompressed).arrayBuffer();
