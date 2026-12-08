@@ -17,7 +17,7 @@ const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
 const add = (a, b) => a.map((x, i) => x + b[i]);
 const scaleVector = (a, s) => a.map(x => x * s);
 
-export const bedroomCameraSeat = [1.04, .77, .78];
+export const bedroomCameraSeat = [1.57, .77, .78];
 export const bedroomWardrobe = {
   mirrorX: -2.871, near: 1.75, far: 5.065, bottom: .12, top: 2.37,
 };
@@ -156,15 +156,18 @@ export function bedroomMeshes() {
   for(let z=.062;z<roomEnd-.08;z+=.065) {
     for(const wall of [-3.305,2.555]) box('ceiling',[wall,2.80,z],[.035,.062,.018]);
   }
+  const rugWidth=4.90*1.2,rugLength=5.32*1.2;
+  const rugX=-.375,rugZ=3.30;
   plane('rug',40,45,(u,v)=>{
     const ripple=.004*Math.sin(u*49+v*27)*Math.pow(Math.abs(v-.5)*2.,6);
-    return [mix(-2.45,2.45,u),.015+ripple,mix(5.85,.53,v)];
+    return [rugX+(u-.5)*rugWidth,.015+ripple,rugZ+(.5-v)*rugLength];
   },false,true);
-  for(const [edge,direction] of [[.53,-1],[5.85,1]]) {
+  for(const direction of [-1,1]) {
+    const edge=rugZ+direction*rugLength/2;
     for(let i=0;i<240;i++) {
-      const x=-2.44+i*.0204;
-      const reach=.052+.018*Math.sin(i*2.32);
-      rod('fringe',[x,.017,edge],[x+.010*Math.cos(i*3.6),.007,edge+direction*reach],.0026,3,.0017);
+      const x=rugX+(i/239-.5)*(rugWidth-.024);
+      const reach=.0624+.0216*Math.sin(i*2.32);
+      rod('fringe',[x,.017,edge],[x+.012*Math.cos(i*3.6),.007,edge+direction*reach],.0026,3,.0017);
     }
   }
 
@@ -219,7 +222,9 @@ export function bedroomMeshes() {
     }
   }
 
-  // Bed frame, individually tufted headboard, pillows and draped fabrics.
+  // Scale the complete bed footprint together so the upholstery and linens stay aligned.
+  const bedCenterX=-.47,bedWidthScale=1.2,bedLengthScale=1.2;
+  const bedGeometry=Object.values(groups).map(({vertices})=>({vertices,start:vertices.length}));
   softBox('darkWood',[-.72,.208,1.97],[2.56,.38,2.97],.042);
   box('walnut',[-.72,.113,1.97],[2.60,.052,3.01]);
   softBox('walnut',[-.72,.83,.432],[2.65,1.32,.19],.024);
@@ -284,6 +289,15 @@ export function bedroomMeshes() {
       const pleat=.022*Math.sin(u*TAU*18+1.1*Math.sin(u*11))*(1-v);
       return [x+pleat,mix(.306+scallop(u,12),.650,v),mix(1.12,3.468,u)];
     },x<0,true);
+  }
+
+  for(const {vertices,start} of bedGeometry) {
+    for(let i=start;i<vertices.length;i+=8) {
+      vertices[i]=bedCenterX+(vertices[i]+.72)*bedWidthScale;
+      vertices[i+2]=.337+(vertices[i+2]-.337)*bedLengthScale;
+      const n=normal([vertices[i+3]/bedWidthScale,vertices[i+4],vertices[i+5]/bedLengthScale]);
+      [vertices[i+3],vertices[i+4],vertices[i+5]]=n;
+    }
   }
 
   const bedsideTable=([bx,by,bz],widthScale)=>{
@@ -376,12 +390,12 @@ export function bedroomMeshes() {
     mirrorX,mix(mirrorBottom+.041,mirrorTop-.041,v),center+mix(-mirrorWidth/2+.042,mirrorWidth/2-.042,u),
   ],true);
 
-  // Gilt landscape above the headboard.
-  box('walnut',[-.72,2.077,.054],[1.34,.94,.11]);
-  softBox('brass',[-.72,2.077,.120],[1.29,.88,.058],.018);
-  softBox('gold',[-.72,2.077,.154],[1.18,.78,.054],.014);
-  softBox('darkWood',[-.72,2.077,.177],[1.121,.732,.036],.006);
-  plane('painting',1,1,(u,v)=>[mix(-1.265,-.175,u),mix(1.725,2.429,v),.228]);
+  // Gilt landscape centered over the headboard.
+  box('walnut',[bedCenterX,2.077,.054],[1.34,.94,.11]);
+  softBox('brass',[bedCenterX,2.077,.120],[1.29,.88,.058],.018);
+  softBox('gold',[bedCenterX,2.077,.154],[1.18,.78,.054],.014);
+  softBox('darkWood',[bedCenterX,2.077,.177],[1.121,.732,.036],.006);
+  plane('painting',1,1,(u,v)=>[bedCenterX+mix(-.545,.545,u),mix(1.725,2.429,v),.228]);
 
   // Brass chandelier and cut-glass pendants.
   const chandelier=[-.27,2.51,2.47];
@@ -458,7 +472,7 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   ));
   const steer=1-lock;
   const approach=[
-    mix(mix(.16,.39,phone),1.09,focus)+x*mix(.24,.11,closeup)*steer,
+    mix(mix(.16,.39,phone),bedroomCameraSeat[0]+.05,focus)+x*mix(.24,.11,closeup)*steer,
     mix(mix(1.54,1.45,phone),1.12,closeup)+y*.13*steer,
     mix(6.91,2.29,enter)-.46*closeup,
   ];
