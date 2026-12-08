@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=larger-bed';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=double-doors';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -43,7 +43,7 @@ vec2 probeUV(float slice,vec2 position) {
   return vec2((offset.x+position.x+.5)/432.,1.-(offset.y+position.y+.5)/256.);
 }
 vec3 lightingAt(vec3 normal) {
-  vec3 inside=clamp((v_world+normal*.054-vec3(-3.51,-.055,-.08))/vec3(6.33,3.055,7.50),0.,1.);
+  vec3 inside=clamp((v_world+normal*.054-vec3(-3.51,-.055,-.08))/vec3(6.33,3.055,9.10),0.,1.);
   vec3 lattice=inside*vec3(53.,31.,63.);
   return mix(texture2D(u_bakedLight,probeUV(floor(lattice.z),lattice.xy)).rgb,
     texture2D(u_bakedLight,probeUV(min(63.,floor(lattice.z)+1.),lattice.xy)).rgb,
@@ -93,6 +93,14 @@ void main() {
   vec3 surface=normalize(v_normal);
   vec3 view=normalize(u_eye-v_world);
   vec3 n=dot(surface,view)<0.?-surface:surface;
+  if(u_kind==20.) {
+    vec3 ray=reflect(-view,n);
+    float grazing=pow(1.-clamp(dot(view,n),0.,1.),4.);
+    vec2 uv=clamp(vec2(.52,.54)+ray.xy*vec2(.41,.37),.01,.99);
+    vec3 glow=texture2D(u_reflection,uv).rgb;
+    gl_FragColor=vec4(mix(u_color*.56,glow,.18+.31*grazing),.66+.21*grazing);
+    return;
+  }
   vec3 c=u_color;
   float roughness=.73, metal=0., height=0., opacity=1.;
   vec2 p=vec2(v_world.z+v_world.x*.53,v_world.y+v_world.x*.03);
@@ -491,7 +499,7 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=larger-bed'),
+    loadImage('objects/bedroom-window-light.webp?v=double-doors'),
     loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
@@ -515,7 +523,7 @@ export async function makeOpeningScene(canvas) {
     });
   }
   const bakedLight=texture(gl,lightImage);
-  const curtains=furniture.filter(piece=>piece.kind===15);
+  const transparent=furniture.filter(piece=>piece.kind===15 || piece.kind===20);
   const parts=zenitParts().map(part=>({
     ...part,
     count:part.mesh.length/8,
@@ -582,12 +590,12 @@ export async function makeOpeningScene(canvas) {
     function drawRoom(reflected) {
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       for(const piece of furniture) {
-        if(piece.kind!==15 && (!reflected || piece.kind!==18)) drawRoomPart(piece);
+        if(piece.kind!==15 && piece.kind!==20 && (!reflected || piece.kind!==18)) drawRoomPart(piece);
       }
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
-      curtains.forEach(drawRoomPart);
+      transparent.forEach(drawRoomPart);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }

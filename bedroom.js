@@ -35,7 +35,7 @@ const backdrop = {
   mattress: ['#b9a68d', 5], quilt: ['#b8a68a', 5], pillow: ['#cdb894', 5], piping: ['#bfab87', 5],
   sage: ['#a9a786', 13], lace: ['#f1e9d6', 6], sheer: ['#fff6e3', 15], drape: ['#a67b5d', 7], curtainHem: ['#ab805d', 5],
   daylight: ['#f8f0de', 8], radiator: ['#b4a78f', 0], painting: ['#ffffff', 9],
-  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18],
+  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18], doorGlass: ['#423b33', 20],
 };
 
 // Shared world coordinates keep the furniture and the article's camera in the same depth buffer.
@@ -117,15 +117,65 @@ export function bedroomMeshes() {
     },false,material!=='crystal');
   };
 
-  // Continuous plaster shell and painted moldings.
-  const roomEnd=7.17;
-  const roomCenter=(roomEnd-.08)/2;
-  const roomDepth=roomEnd+.08;
+  // Flat plaster surrounds the opening, with the adjoining landing behind the camera.
+  const roomEnd=7.17, hallEnd=8.94;
+  const roomCenter=(roomEnd-.08)/2,roomDepth=roomEnd+.08;
+  const hallCenter=(roomEnd+hallEnd)/2,hallDepth=hallEnd-roomEnd;
+  const openingX=.24,openingWidth=1.90,openingHeight=2.56;
+  const doorLeft=openingX-openingWidth/2,doorRight=openingX+openingWidth/2;
   box('floor',[-.375,-.053,roomCenter],[6.15,.10,roomDepth]);
+  box('floor',[-.375,-.053,hallCenter],[6.15,.10,hallDepth]);
   box('ceiling',[-.375,2.96,roomCenter],[6.19,.12,roomDepth]);
+  box('ceiling',[-.375,2.96,hallCenter],[6.19,.12,hallDepth]);
   box('plaster',[-.375,1.45,-.065],[6.21,2.91,.13]);
-  box('plaster',[-.375,1.45,roomEnd],[6.21,2.91,.13]);
+  box('plaster',[-.375,1.45,hallEnd],[6.21,2.91,.13]);
   box('plaster',[-3.47,1.45,roomCenter],[.13,2.91,roomDepth]);
+  for(const x of [-3.47,2.72]) box('plaster',[x,1.45,hallCenter],[.15,2.91,hallDepth]);
+  const returnSpans=[[-3.48,doorLeft],[doorRight,2.73]];
+  for(const [left,right] of returnSpans) {
+    box('plaster',[(left+right)/2,1.455,roomEnd],[right-left,2.91,.19]);
+  }
+  box('plaster',[openingX,(2.91+openingHeight)/2,roomEnd],
+    [openingWidth,2.91-openingHeight,.19]);
+
+  // Pilaster-free timber jamb with two open glazed leaves.
+  for(const side of [-1,1]) {
+    const jamb=openingX+side*(openingWidth/2-.027);
+    softBox('darkWood',[jamb,openingHeight/2,roomEnd],[.071,openingHeight,.210],.006);
+    softBox('walnut',[jamb+side*.035,openingHeight/2,roomEnd-.116],[.078,openingHeight,.038],.006);
+  }
+  softBox('darkWood',[openingX,openingHeight-.025,roomEnd],[openingWidth,.075,.210],.008);
+  softBox('walnut',[openingX,openingHeight+.004,roomEnd-.111],[openingWidth+.105,.072,.043],.007);
+  box('walnut',[openingX,.009,roomEnd],[openingWidth,.024,.24]);
+  const leafWidth=.871,leafHeight=2.455;
+  const glassBottom=.97,glassTop=2.27;
+  for(const side of [-1,1]) {
+    const direction=-side;
+    const hinge=openingX+side*(openingWidth/2-.083);
+    const yaw=side*(side<0?1.19:1.27);
+    const at=pose([hinge,.018,roomEnd+.065],yaw);
+    const wood=(material,s,y,t,w,h,d,rounding=.005)=>
+      softBox(material,at([direction*s,y,t]),[w,h,d],rounding,yaw);
+    for(const s of [.055,leafWidth-.057]) wood('darkWood',s,leafHeight/2,0,.111,leafHeight,.071);
+    const inner=leafWidth-.213;
+    wood('darkWood',leafWidth/2,glassBottom/2,0,inner,glassBottom,.065);
+    wood('darkWood',leafWidth/2,(glassTop+leafHeight)/2,0,inner,leafHeight-glassTop,.067);
+    for(const face of [-1,1]) {
+      const t=face*.037;
+      for(const s of [.113,leafWidth-.113]) {
+        wood('walnut',s,(glassTop+glassBottom)/2,t,.027,glassTop-glassBottom+.018,.023);
+      }
+      for(const y of [glassBottom+.003,glassTop-.003]) wood('walnut',leafWidth/2,y,t,inner+.023,.034,.023);
+      wood('walnut',leafWidth/2,.422,t,inner-.067,.637,.023,.012);
+      wood('darkWood',leafWidth/2,.422,t+face*.012,inner-.132,.562,.027,.010);
+      const handleS=leafWidth-.069;
+      wood('brass',handleS,.943,face*.048,.037,.145,.018,.005);
+      rod('brass',at([direction*handleS,.983,face*.058]),at([direction*handleS,.983,face*.109]),.012,10);
+      rod('brass',at([direction*handleS,.983,face*.109]),at([direction*(handleS-.096),.983,face*.109]),.010,12);
+    }
+    plane('doorGlass',1,1,(u,v)=>at([direction*mix(.109,leafWidth-.109,u),mix(glassBottom-.003,glassTop+.003,v),0]),side>0);
+    for(const y of [.32,1.22,2.20]) rod('brass',at([0,y-.041,0]),at([0,y+.041,0]),.013,10);
+  }
   const {centers,width,sill,head,glassX}=bedroomWindows;
   const half=width/2;
   const wallSpan=(from,to)=>{
@@ -138,7 +188,7 @@ export function bedroomMeshes() {
     box('plaster',[2.72,sill/2,z],[.15,sill,width]);
     box('plaster',[2.72,(head+2.91)/2,z],[.15,2.91-head,width]);
   }
-  for(const [x,z,w,d] of [[-.375,.02,6.14,.11],[-.375,roomEnd-.08,6.14,.11],[-3.37,roomCenter,.14,roomDepth],[2.62,roomCenter,.14,roomDepth]]) {
+  for(const [x,z,w,d] of [[-.375,.02,6.14,.11],...returnSpans.map(([left,right])=>[(left+right)/2,roomEnd-.08,right-left,.11]),[-3.37,roomCenter,.14,roomDepth],[2.62,roomCenter,.14,roomDepth]]) {
     box('trim',[x,2.81,z],[w,.21,d]);
     box('ceiling',[x,2.69,z],[w*1.015,.030,d*1.09]);
     box('trim',[x,2.884,z],[w*1.015,.032,d*1.09]);
@@ -474,14 +524,14 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const approach=[
     mix(mix(.16,.39,phone),bedroomCameraSeat[0]+.05,focus)+x*mix(.24,.11,closeup)*steer,
     mix(mix(1.54,1.45,phone),1.12,closeup)+y*.13*steer,
-    mix(6.91,2.29,enter)-.46*closeup,
+    mix(8.59,2.29,enter)-.46*closeup,
   ];
   const aim=[
     mix(mix(.00,.68,phone),modelPosition[0]-.055*closeup,focus)+x*.13*steer,
     mix(mix(1.37,1.15,phone),modelPosition[1]-.04*closeup,focus)+y*.18*steer,
     mix(2.20,.84,focus),
   ];
-  const focal=1/Math.tan(mix(mix(1.11,1.56,phone),.77,closeup)/2);
+  const focal=1/Math.tan(mix(mix(1.11,1.66,phone),.77,closeup)/2);
   const projectionScale=zenitEyepieceDiameter*focal*scale*h/4;
   const coverRadius=Math.hypot(w,h)/2+1;
   const startDistance=approach[2]-eyepiece[2];
