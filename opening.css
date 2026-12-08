@@ -362,46 +362,16 @@
   background: linear-gradient(270deg,#a68a62 0%,#dbc79f 7%,#f2e5c7 26%,#ecdebd 100%);
 }
 
-.wedding-book-leaf.is-curling { transform: none; }
-.wedding-book-leaf.is-curling > .wedding-book-paper { visibility: hidden; }
-.paper-curl { display: none; }
-.is-curling .paper-curl {
-  display: block;
+.wedding-book-leaf.uses-paper-mesh > .wedding-book-paper { visibility: hidden; }
+.paper-curl {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-}
-.paper-strip {
-  position: absolute;
-  top: 0;
-  left: 0;
+  width: 100%;
   height: 100%;
-  transform-origin: left center;
-  transform-style: preserve-3d;
+  z-index: 32;
+  pointer-events: none;
 }
-.paper-strip-face {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  backface-visibility: hidden;
-}
-.paper-strip-face.is-back { transform: rotateY(180deg); }
-.paper-strip-face .wedding-book-paper {
-  inset: 0 auto 0 var(--paper-offset);
-  width: var(--paper-width);
-  padding: calc(var(--paper-width) * .10) calc(var(--paper-width) * .12);
-  transform: none;
-  backface-visibility: visible;
-}
-.paper-strip-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(55 36 22 / var(--shade-left)), rgb(55 36 22 / var(--shade-right)));
-}
-.paper-strip-face.is-back::after {
-  background: linear-gradient(270deg, rgb(55 36 22 / var(--shade-left)), rgb(55 36 22 / var(--shade-right)));
-}
+.paper-curl[hidden] { display: none; }
 @media (max-height: 480px) and (orientation: landscape) {
   .wedding-book {
     --closed-width: min(72vw, calc(80svh - 46px));
