@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWindows } from './bedroom.js?v=twin-windows';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWindows } from './bedroom.js?v=matched-nightstands';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -43,7 +43,7 @@ vec2 probeUV(float slice,vec2 position) {
   return vec2((offset.x+position.x+.5)/432.,1.-(offset.y+position.y+.5)/256.);
 }
 vec3 lightingAt(vec3 normal) {
-  vec3 inside=clamp((v_world+normal*.054-vec3(-2.76,-.055,-.08))/vec3(5.58,3.055,6.34),0.,1.);
+  vec3 inside=clamp((v_world+normal*.054-vec3(-2.76,-.055,-.08))/vec3(5.58,3.055,7.50),0.,1.);
   vec3 lattice=inside*vec3(53.,31.,63.);
   return mix(texture2D(u_bakedLight,probeUV(floor(lattice.z),lattice.xy)).rgb,
     texture2D(u_bakedLight,probeUV(min(63.,floor(lattice.z)+1.),lattice.xy)).rgb,
@@ -440,7 +440,7 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=twin-windows'),
+    loadImage('objects/bedroom-window-light.webp?v=matched-nightstands'),
     loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');

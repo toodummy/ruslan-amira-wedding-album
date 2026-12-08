@@ -111,11 +111,15 @@ export function bedroomMeshes() {
     },false,material!=='crystal');
   };
 
-  // Plaster shell, parquet, painted moldings and doorway.
-  box('floor',[0,-.053,3],[5.40,.1,6.12]);
-  box('ceiling',[0,2.96,2.95],[5.44,.12,6.2]);
+  // Continuous plaster shell and painted moldings.
+  const roomEnd=7.17;
+  const roomCenter=(roomEnd-.08)/2;
+  const roomDepth=roomEnd+.08;
+  box('floor',[0,-.053,roomCenter],[5.40,.10,roomDepth]);
+  box('ceiling',[0,2.96,roomCenter],[5.44,.12,roomDepth]);
   box('plaster',[0,1.45,-.065],[5.46,2.91,.13]);
-  box('plaster',[-2.72,1.45,3],[.13,2.91,6.13]);
+  box('plaster',[0,1.45,roomEnd],[5.46,2.91,.13]);
+  box('plaster',[-2.72,1.45,roomCenter],[.13,2.91,roomDepth]);
   const {centers,width,sill,head,glassX}=bedroomWindows;
   const half=width/2;
   const wallSpan=(from,to)=>{
@@ -123,12 +127,12 @@ export function bedroomMeshes() {
   };
   wallSpan(-.08,centers[0]-half);
   wallSpan(centers[0]+half,centers[1]-half);
-  wallSpan(centers[1]+half,6.14);
+  wallSpan(centers[1]+half,roomEnd);
   for (const z of centers) {
     box('plaster',[2.72,sill/2,z],[.15,sill,width]);
     box('plaster',[2.72,(head+2.91)/2,z],[.15,2.91-head,width]);
   }
-  for(const [x,z,w,d] of [[0,.02,5.39,.11],[-2.62,3,.14,6],[2.62,3,.14,6]]) {
+  for(const [x,z,w,d] of [[0,.02,5.39,.11],[0,roomEnd-.08,5.39,.11],[-2.62,roomCenter,.14,roomDepth],[2.62,roomCenter,.14,roomDepth]]) {
     box('trim',[x,2.81,z],[w,.21,d]);
     box('ceiling',[x,2.69,z],[w*1.015,.030,d*1.09]);
     box('trim',[x,2.884,z],[w*1.015,.032,d*1.09]);
@@ -141,27 +145,11 @@ export function bedroomMeshes() {
     const x=-2.61+i*.06;
     const z=.062+i*.065;
     box('ceiling',[x,2.80,.091],[.018,.062,.034]);
-    if(z<5.95) for(const wall of [-2.555,2.555]) box('ceiling',[wall,2.80,z],[.035,.062,.018]);
+    box('ceiling',[x,2.80,roomEnd-.15],[.018,.062,.034]);
   }
-  // Return wall on either side of the doorway, finished in the same plaster.
-  for (const [left,right] of [[-2.73,-1.075],[1.10,2.73]]) {
-    const x=(left+right)/2;
-    box('plaster',[x,1.455,6.02],[right-left,2.91,.16]);
-    box('trim',[x,2.81,5.91],[right-left,.21,.11]);
+  for(let z=.062;z<roomEnd-.08;z+=.065) {
+    for(const wall of [-2.555,2.555]) box('ceiling',[wall,2.80,z],[.035,.062,.018]);
   }
-  box('plaster',[.0125,2.794,6.02],[2.175,.233,.16]);
-  for(const x of [-1.075,1.10]) {
-    softBox('trim',[x,1.46,5.93],[.26,2.92,.25],.027);
-    box('trim',[x+(x<0?.12:-.12),1.46,5.84],[.061,2.92,.10]);
-  }
-  box('trim',[.025,2.79,5.93],[2.45,.26,.25]);
-  box('trim',[.025,2.64,5.83],[2.22,.07,.10]);
-  box('floor',[.025,-.053,6.69],[2.64,.10,1.48]);
-  box('ceiling',[.025,2.96,6.69],[2.64,.12,1.48]);
-  for (const x of [-1.29,1.34]) {
-    box('plaster',[x,1.455,6.69],[.13,2.91,1.48]);
-  }
-  box('plaster',[.025,1.455,7.43],[2.76,2.91,.13]);
   plane('rug',40,45,(u,v)=>{
     const ripple=.004*Math.sin(u*49+v*27)*Math.pow(Math.abs(v-.5)*2.,6);
     return [mix(-2.45,2.45,u),.015+ripple,mix(5.85,.53,v)];
@@ -292,26 +280,32 @@ export function bedroomMeshes() {
     },x<0,true);
   }
 
-  // Matching bedside table. The Zenit mesh is drawn above this surface.
-  const [bx,by,bz]=bedroomCameraSeat;
-  softBox('darkWood',[bx,.368,bz],[.73,.70,.74],.022);
-  softBox('walnut',[bx,by-.035,bz],[.79,.07,.80],.018);
-  box('gold',[bx,.679,bz+.374],[.67,.023,.018]);
-  for(const y of [.51,.245]) {
-    softBox('walnut',[bx,y,bz+.379],[.654,.210,.050],.012);
-    softBox('darkWood',[bx,y,bz+.409],[.609,.164,.018],.006);
-    for(const side of [-1,1]) {
-      rounded('brass',[bx+side*.117,y,bz+.432],[.047,.053,.023],.45);
-      rod('brass',[bx+side*.111,y,bz+.441],[bx+side*.086,y-.019,bz+.461],.009,10);
+  const bedsideTable=([bx,by,bz],widthScale)=>{
+    const caseBox=(material,x,y,z,w,h,d,bevel=0)=>{
+      const center=[bx+x*widthScale,y,bz+z],size=[w*widthScale,h,d];
+      if(bevel) softBox(material,center,size,bevel);
+      else box(material,center,size);
+    };
+    caseBox('darkWood',0,.368,0,.73,.70,.74,.022);
+    caseBox('walnut',0,by-.035,0,.79,.07,.80,.018);
+    caseBox('gold',0,.679,.374,.67,.023,.018);
+    for(const y of [.51,.245]) {
+      caseBox('walnut',0,y,.379,.654,.210,.050,.012);
+      caseBox('darkWood',0,y,.409,.609,.164,.018,.006);
+      for(const side of [-1,1]) {
+        rounded('brass',[bx+side*.117*widthScale,y,bz+.432],[.047,.053,.023],.45);
+        rod('brass',[bx+side*.111*widthScale,y,bz+.441],[bx+side*.086*widthScale,y-.019,bz+.461],.009,10);
+      }
+      rod('brass',[bx-.086*widthScale,y-.019,bz+.461],[bx+.086*widthScale,y-.019,bz+.461],.008,12);
     }
-    rod('brass',[bx-.086,y-.019,bz+.461],[bx+.086,y-.019,bz+.461],.008,12);
-  }
-  plane('lace',42,36,(u,v)=>{
-    const edge=.008*Math.cos(u*TAU*13)*Math.pow(Math.abs(v-.5)*2,10);
-    return [bx-.35+.54*u,by+.004+.0008*Math.sin(u*76+v*63),bz+.145-.5*v+edge];
-  },false,true);
-  box('walnut',[-2.31,.28,.70],[.36,.55,.49]);
-  box('walnut',[-2.31,.572,.70],[.43,.062,.56]);
+    plane('lace',42,36,(u,v)=>{
+      const edge=.008*Math.cos(u*TAU*13)*Math.pow(Math.abs(v-.5)*2,10);
+      return [bx+(-.35+.54*u)*widthScale,by+.004+.0008*Math.sin(u*76+v*63),bz+.145-.5*v+edge];
+    },false,true);
+  };
+  bedsideTable(bedroomCameraSeat,1);
+  // Width follows the clearance between the headboard and the left wall.
+  bedsideTable([-2.35,bedroomCameraSeat[1],bedroomCameraSeat[2]],.73);
 
   // Gilt landscape above the headboard.
   box('walnut',[-.72,2.077,.054],[1.34,.94,.11]);
