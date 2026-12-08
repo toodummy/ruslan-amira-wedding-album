@@ -1,5 +1,5 @@
-import { makeOpeningScene } from './opening-scene.js?v=double-doors';
-import { photoReveal } from './bedroom.js?v=double-doors';
+import { makeOpeningScene } from './opening-scene.js?v=door-walkthrough';
+import { photoReveal } from './bedroom.js?v=door-walkthrough';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
@@ -34,7 +34,7 @@ function drawOpening(time) {
   const delta = Math.min(50,Math.max(0,time-previousFrameTime));
   previousFrameTime = time;
   const follow = !motion.matches && visible && lastProgress>=0 &&
-    (lastProgress>.77 || desired>.77) && Math.abs(desired-lastProgress)>.0001;
+    Math.abs(desired-lastProgress)>.0001;
   const progress = follow ? lastProgress+(desired-lastProgress)*(1-Math.exp(-delta/55)) : desired;
   const movingPointer = Math.abs(targetX-pointerX) + Math.abs(targetY-pointerY) > .002;
   const liveMotion = canvas.dataset.renderer==='webgl' && progress>.06 && progress<.89;
@@ -61,7 +61,7 @@ function drawOpening(time) {
     pointerX += (targetX-pointerX)*.12;
     pointerY += (targetY-pointerY)*.12;
     const scene = drawScene({
-      w:width,h:height,progress,
+      w:width,h:height,progress:motion.matches?.391:progress,
       pointerX:motion.matches ? 0 : pointerX,
       pointerY:motion.matches ? 0 : pointerY,
       time:time/1000,motion:!motion.matches,

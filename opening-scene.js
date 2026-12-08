@@ -1,17 +1,17 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=double-doors';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=door-walkthrough';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
 attribute vec2 a_uv;
-uniform mat4 u_project;
+uniform mat4 u_project, u_object;
 uniform float u_vertexScale;
 varying vec3 v_world, v_normal;
 varying vec2 v_uv;
 void main() {
-  v_world=a_position*u_vertexScale;
-  v_normal=a_normal;
+  v_world=(u_object*vec4(a_position*u_vertexScale,1.)).xyz;
+  v_normal=mat3(u_object)*a_normal;
   v_uv=a_uv;
   gl_Position=u_project*vec4(v_world,1.);
 }`;
@@ -499,12 +499,12 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=double-doors'),
+    loadImage('objects/bedroom-window-light.webp?v=door-walkthrough'),
     loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
   const prefix=derivatives ? '#extension GL_OES_standard_derivatives : enable\n#define ROOM_DERIVATIVES\n' : '';
-  const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','vertexScale','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection','windowLayout','windowFrame','mirrorOptions','mirrorReady','mirror','cameraSeat']);
+  const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','object','vertexScale','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection','windowLayout','windowFrame','mirrorOptions','mirrorReady','mirror','cameraSeat']);
   const camera=program(gl,vertexCamera,fragmentCamera,['position','normal','uv'],
     ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','iris','environment','window','roomUp','brushed','finder']);
   const photo=texture(gl,environment);
@@ -513,8 +513,8 @@ export async function makeOpeningScene(canvas) {
   const fabrics=texture(gl,fabricsImage,true);
   const materials=texture(gl,materialsImage);
   const leather=texture(gl,leatherImage);
-  const furniture=bedroomMeshes().map(({vertices,color,kind})=>({
-    color,kind,count:vertices.length/8,mesh:buffer(gl,vertices),
+  const furniture=bedroomMeshes().map(({vertices,color,kind,doorPart})=>({
+    color,kind,doorPart,count:vertices.length/8,mesh:buffer(gl,vertices),
   }));
   for (const {vertices,indices,color,kind,count} of standBatches) {
     furniture.push({color,kind,count,
@@ -576,6 +576,7 @@ export async function makeOpeningScene(canvas) {
     gl.uniform1i(room.u.reflection,5);
     gl.uniform1i(room.u.bakedLight,6);
     function drawRoomPart(piece) {
+      gl.uniformMatrix4fv(room.u.object,false,frame.doorTransforms[piece.doorPart??0]);
       gl.uniform3fv(room.u.color,piece.color);
       gl.uniform1f(room.u.kind,piece.kind);
       gl.uniform1f(room.u.vertexScale,piece.indexMesh ? 1/4096 : 1);

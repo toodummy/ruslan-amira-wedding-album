@@ -18,6 +18,10 @@ const add = (a, b) => a.map((x, i) => x + b[i]);
 const scaleVector = (a, s) => a.map(x => x * s);
 
 export const bedroomCameraSeat = [1.57, .77, .78];
+const entrance = {
+  center: -1.76, width: 1.90, height: 2.56, thresholdZ: 7.17,
+  leafWidth: .861, leafBottom: .018, hingeInset: .083, hingeZOffset: .065,
+};
 export const bedroomWardrobe = {
   mirrorX: -2.871, near: 1.75, far: 5.065, bottom: .12, top: 2.37,
 };
@@ -43,11 +47,15 @@ export function bedroomMeshes() {
   const groups = Object.fromEntries(Object.entries(backdrop).map(([id, [hex, kind]]) => [
     id, { color: [1,3,5].map(start => parseInt(hex.slice(start,start+2),16)/255), kind, vertices: [] },
   ]));
+  let doorPart=0;
   const triangle = (material, points, uv, normals) => {
+    const base=groups[material];
+    const key=material+'-door-'+doorPart;
+    const group=doorPart ? (groups[key]??={color:base.color,kind:base.kind,doorPart,vertices:[]}) : base;
     const face = normal(cross(subtract(points[1],points[0]), subtract(points[2],points[0])));
     points.forEach((p, i) => {
       const n=normals?.[i];
-      groups[material].vertices.push(...p,...(n && dot(n,n)>.01 ? n : face),...uv[i]);
+      group.vertices.push(...p,...(n && dot(n,n)>.01 ? n : face),...uv[i]);
     });
   };
   const plane = (material, cols, rows, at, reverse = false, smoothSurface = false) => {
@@ -118,10 +126,10 @@ export function bedroomMeshes() {
   };
 
   // Flat plaster surrounds the opening, with the adjoining landing behind the camera.
-  const roomEnd=7.17, hallEnd=8.94;
+  const roomEnd=entrance.thresholdZ, hallEnd=8.94;
   const roomCenter=(roomEnd-.08)/2,roomDepth=roomEnd+.08;
   const hallCenter=(roomEnd+hallEnd)/2,hallDepth=hallEnd-roomEnd;
-  const openingX=.24,openingWidth=1.90,openingHeight=2.56;
+  const {center:openingX,width:openingWidth,height:openingHeight}=entrance;
   const doorLeft=openingX-openingWidth/2,doorRight=openingX+openingWidth/2;
   box('floor',[-.375,-.053,roomCenter],[6.15,.10,roomDepth]);
   box('floor',[-.375,-.053,hallCenter],[6.15,.10,hallDepth]);
@@ -138,7 +146,7 @@ export function bedroomMeshes() {
   box('plaster',[openingX,(2.91+openingHeight)/2,roomEnd],
     [openingWidth,2.91-openingHeight,.19]);
 
-  // Pilaster-free timber jamb with two open glazed leaves.
+  // Closed glazed leaves share the same jamb. Only the left leaf is articulated.
   for(const side of [-1,1]) {
     const jamb=openingX+side*(openingWidth/2-.027);
     softBox('darkWood',[jamb,openingHeight/2,roomEnd],[.071,openingHeight,.210],.006);
@@ -147,13 +155,15 @@ export function bedroomMeshes() {
   softBox('darkWood',[openingX,openingHeight-.025,roomEnd],[openingWidth,.075,.210],.008);
   softBox('walnut',[openingX,openingHeight+.004,roomEnd-.111],[openingWidth+.105,.072,.043],.007);
   box('walnut',[openingX,.009,roomEnd],[openingWidth,.024,.24]);
-  const leafWidth=.871,leafHeight=2.455;
+  const {leafWidth,leafBottom,hingeInset,hingeZOffset}=entrance;
+  const leafHeight=2.455;
   const glassBottom=.97,glassTop=2.27;
   for(const side of [-1,1]) {
     const direction=-side;
-    const hinge=openingX+side*(openingWidth/2-.083);
-    const yaw=side*(side<0?1.19:1.27);
-    const at=pose([hinge,.018,roomEnd+.065],yaw);
+    const hinge=openingX+side*(openingWidth/2-hingeInset);
+    const yaw=0;
+    const at=pose([hinge,leafBottom,roomEnd+hingeZOffset],yaw);
+    doorPart=side<0?1:0;
     const wood=(material,s,y,t,w,h,d,rounding=.005)=>
       softBox(material,at([direction*s,y,t]),[w,h,d],rounding,yaw);
     for(const s of [.055,leafWidth-.057]) wood('darkWood',s,leafHeight/2,0,.111,leafHeight,.071);
@@ -168,14 +178,19 @@ export function bedroomMeshes() {
       for(const y of [glassBottom+.003,glassTop-.003]) wood('walnut',leafWidth/2,y,t,inner+.023,.034,.023);
       wood('walnut',leafWidth/2,.422,t,inner-.067,.637,.023,.012);
       wood('darkWood',leafWidth/2,.422,t+face*.012,inner-.132,.562,.027,.010);
-      const handleS=leafWidth-.069;
-      wood('brass',handleS,.943,face*.048,.037,.145,.018,.005);
-      rod('brass',at([direction*handleS,.983,face*.058]),at([direction*handleS,.983,face*.109]),.012,10);
-      rod('brass',at([direction*handleS,.983,face*.109]),at([direction*(handleS-.096),.983,face*.109]),.010,12);
+      if(side<0) {
+        const handleS=leafWidth-.069;
+        wood('brass',handleS,.943,face*.048,.037,.145,.018,.005);
+        doorPart=2;
+        rod('brass',at([handleS,.983,face*.058]),at([handleS,.983,face*.109]),.012,10);
+        rod('brass',at([handleS,.983,face*.109]),at([handleS-.096,.983,face*.109]),.010,12);
+        doorPart=1;
+      }
     }
     plane('doorGlass',1,1,(u,v)=>at([direction*mix(.109,leafWidth-.109,u),mix(glassBottom-.003,glassTop+.003,v),0]),side>0);
     for(const y of [.32,1.22,2.20]) rod('brass',at([0,y-.041,0]),at([0,y+.041,0]),.013,10);
   }
+  doorPart=0;
   const {centers,width,sill,head,glassX}=bedroomWindows;
   const half=width/2;
   const wallSpan=(from,to)=>{
@@ -501,11 +516,52 @@ function projection(aspect, focal, near) {
 
 export const photoReveal = progress => smooth(.802,.997,progress);
 
+const identityDoor=unit();
+const doorPivot=[entrance.center-entrance.width/2+entrance.hingeInset,entrance.leafBottom,
+  entrance.thresholdZ+entrance.hingeZOffset];
+const handlePivot=[doorPivot[0]+entrance.leafWidth-.069,doorPivot[1]+.983,doorPivot[2]];
+
+function pivotRotation(rotation,pivot) {
+  const matrix=shapeRotation(rotation);
+  for(let i=0;i<3;i++) {
+    matrix[12+i]=pivot[i]-(matrix[i]*pivot[0]+matrix[4+i]*pivot[1]+matrix[8+i]*pivot[2]);
+  }
+  return matrix;
+}
+
+export function entranceTransforms(progress) {
+  const leaf=pivotRotation([0,-1.44*smooth(.052,.178,progress),0],doorPivot);
+  const press=smooth(.008,.057,progress)*(1-smooth(.12,.185,progress));
+  const handle=pivotRotation([0,0,.48*press],handlePivot);
+  return [identityDoor,leaf,multiply(leaf,handle)];
+}
+
+const walkthrough=[
+  [0,[-2.20,1.37,8.62],[-2.12,1.31,7.17]],
+  [.161,[-2.20,1.37,8.62],[-2.12,1.31,7.17]],
+  [.284,[-2.17,1.53,6.88],[-2.05,1.34,4.30]],
+  [.391,[-2.24,1.65,5.60],[-.31,1.19,2.20]],
+  [.506,[.20,1.50,4.53],[1.76,.91,4.95]],
+  [.533,[.57,1.49,4.41],[1.74,.97,4.96]],
+  [.66,[bedroomCameraSeat[0]+.05,1.46,2.29],[bedroomCameraSeat[0],.90,.82]],
+];
+
+function walkthroughPose(progress) {
+  for(let i=1;i<walkthrough.length;i++) {
+    const [end,eye,aim]=walkthrough[i];
+    if(progress>end) continue;
+    const [start,fromEye,fromAim]=walkthrough[i-1];
+    const t=smooth(start,end,progress);
+    return [fromEye.map((v,j)=>mix(v,eye[j],t)),fromAim.map((v,j)=>mix(v,aim[j],t))];
+  }
+  return walkthrough.at(-1).slice(1);
+}
+
 export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}) {
   const aspect=w/h, phone=1-smooth(.62,1.1,aspect);
-  const enter=smooth(0,.43,p), focus=smooth(.20,.65,p), closeup=smooth(.54,.84,p);
-  const lift=smooth(.50,.73,p), turn=smooth(.60,.83,p), close=smooth(.72,.90,p);
-  const flip=smooth(.548,.785,p);
+  const closeup=smooth(.62,.84,p);
+  const lift=smooth(.64,.75,p), turn=smooth(.60,.83,p), close=smooth(.72,.90,p);
+  const flip=smooth(.65,.785,p);
   const lock=smooth(.651,.785,p), push=smooth(.785,.997,p);
   const modelPosition=[bedroomCameraSeat[0]-.03*lift,bedroomCameraSeat[1]+.07+.135*lift,bedroomCameraSeat[2]+.15*lift];
   const mount=unit();
@@ -520,16 +576,18 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const eyepiece=modelPosition.map((value,i)=>value+scale*(
     angle[i]*zenitEyepiece[0]+angle[i+4]*zenitEyepiece[1]+angle[i+8]*zenitEyepiece[2]
   ));
-  const steer=1-lock;
+  const steer=(1-lock)*smooth(.24,.40,p);
+  const [pathEye,pathAim]=walkthroughPose(p);
+  const zenitFocus=smooth(.54,.66,p);
   const approach=[
-    mix(mix(.16,.39,phone),bedroomCameraSeat[0]+.05,focus)+x*mix(.24,.11,closeup)*steer,
-    mix(mix(1.54,1.45,phone),1.12,closeup)+y*.13*steer,
-    mix(8.59,2.29,enter)-.46*closeup,
+    pathEye[0]+x*.11*steer,
+    mix(pathEye[1],1.12,closeup)+y*.13*steer,
+    pathEye[2]-.46*closeup,
   ];
   const aim=[
-    mix(mix(.00,.68,phone),modelPosition[0]-.055*closeup,focus)+x*.13*steer,
-    mix(mix(1.37,1.15,phone),modelPosition[1]-.04*closeup,focus)+y*.18*steer,
-    mix(2.20,.84,focus),
+    mix(pathAim[0],modelPosition[0]-.055*closeup,zenitFocus)+x*.13*steer,
+    mix(pathAim[1],modelPosition[1]-.04*closeup,zenitFocus)+y*.18*steer,
+    mix(pathAim[2],.84,zenitFocus),
   ];
   const focal=1/Math.tan(mix(mix(1.11,1.66,phone),.77,closeup)/2);
   const projectionScale=zenitEyepieceDiameter*focal*scale*h/4;
@@ -545,7 +603,7 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const finderRadius=push===1 ? coverRadius : projectionScale/distance;
 
   return {
-    root, view, project, roomProject:multiply(project,view), eye,
+    root, view, project, roomProject:multiply(project,view), eye,doorTransforms:entranceTransforms(p),
     finderRadius, finderScale:finderRadius/coverRadius,
     p, orbit:turn, approach:closeup, turn,
     close, focusSpin:2.15*turn+(motion?Math.sin(time*.9)*.035*lift:0), glint:p*4.1,
