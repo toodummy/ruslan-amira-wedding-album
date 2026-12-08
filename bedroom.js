@@ -19,17 +19,17 @@ const scaleVector = (a, s) => a.map(x => x * s);
 
 export const bedroomCameraSeat = [1.04, .77, .78];
 export const bedroomWardrobe = {
-  mirrorX: -2.871, near: 1.75, far: 3.96, bottom: .12, top: 2.37,
+  mirrorX: -2.871, near: 1.75, far: 5.065, bottom: .12, top: 2.37,
 };
 export const bedroomDresser = {
-  center: 4.64, width: 1.13, mirrorWidth: .94, mirrorBottom: .97, mirrorTop: 2.03,
+  center: 6.06, width: 1.695, mirrorWidth: 1.41, mirrorBottom: .97, mirrorTop: 2.03,
 };
 export const bedroomWindows = {
   centers: [1.40, 4.12], width: 1.30, sill: .67, head: 2.49, glassX: 2.789,
 };
 const backdrop = {
   plaster: ['#c5ad8e', 1], ceiling: ['#e2d8c3', 1], trim: ['#ded0b4', 0],
-  floor: ['#936345', 2], cherry: ['#744731', 2], darkWood: ['#4d3024', 2],
+  floor: ['#d2985b', 19], cherry: ['#744731', 2], darkWood: ['#4d3024', 2],
   walnut: ['#664531', 2], gold: ['#c49a59', 11], brass: ['#997141', 11],
   rug: ['#ffffff', 3], fringe: ['#b7a280', 5], upholstery: ['#332a28', 4], buttons: ['#685148', 4],
   mattress: ['#b9a68d', 5], quilt: ['#b8a68a', 5], pillow: ['#cdb894', 5], piping: ['#bfab87', 5],
@@ -354,7 +354,7 @@ export function bedroomMeshes() {
   for (const y of [.24,.455,.672]) {
     softBox('walnut',[mirrorX+.015,y,center],[.049,.183,dresserWidth-.106],.009);
     box('darkWood',[mirrorX+.044,y,center],[.014,.133,dresserWidth-.173]);
-    for (const z of [center-.26,center+.26]) {
+    for (const z of [center-dresserWidth*.23,center+dresserWidth*.23]) {
       for (const side of [-1,1]) {
         rounded('brass',[mirrorX+.054,y,z+side*.055],[.021,.042,.028],.55);
         rod('brass',[mirrorX+.065,y,z+side*.053],[mirrorX+.081,y-.019,z+side*.038],.0075,8);

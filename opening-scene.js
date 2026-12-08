@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=mirrored-dresser';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=oak-parquet';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -105,22 +105,27 @@ void main() {
     roughness=.83;
   } else if(u_kind==2.) {
     bool levelSurface=abs(n.y)>.69;
-    vec2 wood=levelSurface?v_world.xz:vec2(abs(n.x)>.68?v_world.z:v_world.x,v_world.y);
-    vec3 grain;
-    if(v_world.y<.010) {
-      vec2 plank=vec2(wood.x*8.2,wood.y*1.55+floor(wood.x*8.2)*.52);
-      float seam=min(min(fract(plank.x),1.-fract(plank.x)),min(fract(plank.y),1.-fract(plank.y)));
-      grain=material(vec2(0.,1.),vec2(fract(plank.x)+floor(plank.x)*.29,wood.y*.68+floor(plank.y)*.22));
-      c=mix(c,grain*vec3(1.11,1.15,1.18),.68)*mix(.56,1.,smoothstep(0.,.031,seam));
-      height=.0014*luminance(grain)+.002*smoothstep(0.,.035,seam);
-      roughness=.50+.09*luminance(grain);
-    } else {
-      if(levelSurface) wood=wood.yx;
-      grain=material(vec2(0.,1.),wood*vec2(2.9,1.0)+vec2(.29,.70));
-      c=mix(c,grain*vec3(.74,.83,.89),.66);
-      height=.0014*luminance(grain);
-      roughness=.34+.17*luminance(grain);
-    }
+    vec2 wood=levelSurface?v_world.zx:vec2(abs(n.x)>.68?v_world.z:v_world.x,v_world.y);
+    vec3 grain=material(vec2(0.,1.),wood*vec2(2.9,1.0)+vec2(.29,.70));
+    c=mix(c,grain*vec3(.74,.83,.89),.66);
+    height=.0014*luminance(grain);
+    roughness=.34+.17*luminance(grain);
+  } else if(u_kind==19.) {
+    // Alternating five-cell runs on a diagonal grid make the boards interlock.
+    vec2 grid=vec2(v_world.x+v_world.z,v_world.z-v_world.x)*(.70710678/.116);
+    vec2 cell=floor(grid);
+    float run=mod(cell.x-cell.y,10.);
+    bool horizontal=run<5.;
+    vec2 origin=horizontal?vec2(cell.x-run,cell.y):vec2(cell.x,cell.y-(9.-run));
+    vec2 board=horizontal?grid-origin:(grid-origin).yx;
+    float seam=min(min(board.x,5.-board.x),min(board.y,1.-board.y));
+    float seed=fract(sin(dot(origin,vec2(127.1,311.7)))*43758.5453);
+    vec2 grainUV=vec2(board.y*.38+seed*2.1,board.x*.21+seed*3.4);
+    float grain=luminance(material(vec2(0.,1.),grainUV));
+    vec3 oak=mix(vec3(.52,.30,.135),vec3(.96,.70,.41),.34+.41*seed+.22*grain);
+    c=mix(c*.94,oak,.84)*mix(.53,1.,smoothstep(.001,.017,seam));
+    height=.00085*grain+.0014*smoothstep(.002,.024,seam);
+    roughness=.34+.12*seed;
   } else if(u_kind==3.) {
     c=texture2D(u_rug,v_uv).rgb;
     height=luminance(c)*.0032;
@@ -486,7 +491,7 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=mirrored-dresser'),
+    loadImage('objects/bedroom-window-light.webp?v=oak-parquet'),
     loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
