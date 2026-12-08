@@ -33,10 +33,12 @@ export const bedroomWindows = {
 };
 // The packed CRT, stand and VHS mesh was baked in world coordinates.
 const tvOriginalPosition = [1.98, 0, 4.95];
-const tvPosition = [1.48, 0, 6.49];
+const tvPosition = [1.48, 0, 6.44];
+const tvScale = 1.2;
 const tvOffset = subtract(tvPosition, tvOriginalPosition);
 export const bedroomTvTransform = unit();
-bedroomTvTransform.set(tvOffset, 12);
+bedroomTvTransform[0] = bedroomTvTransform[5] = bedroomTvTransform[10] = tvScale;
+bedroomTvTransform.set(subtract(tvPosition, scaleVector(tvOriginalPosition,tvScale)), 12);
 
 const backdrop = {
   plaster: ['#c5ad8e', 1], ceiling: ['#e2d8c3', 1], trim: ['#ded0b4', 0],
@@ -511,7 +513,7 @@ export function bedroomMeshes() {
   for(const [index,port] of [[0,[-.10,.88,-.25]],[1,[.075,.272,-.155]]]) {
     const x=outletX+(index-.5)*.086;
     softBox('powerCord',[x,outletY,outletZ-.024],[.054,.049,.043],.007);
-    const start=tvAt(port);
+    const start=tvAt(scaleVector(port,tvScale));
     powerLead([start,[start[0]+.10,.11+index*.014,start[2]+.045],
       [2.10-index*.046,.034,tvPosition[2]+.34],[x,.039,outletZ-.088],
       [x,outletY-.082,outletZ-.055],[x,outletY-.022,outletZ-.036]]);
@@ -637,14 +639,17 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const lock=smooth(.798,.850,p),push=smooth(.850,.997,p);
   const [seatX,seatY,seatZ]=bedroomCameraSeat;
   const emerge=smooth(.754,.798,p),settle=smooth(.799,.833,p);
+  const baseScale=.0595;
+  const scale=baseScale*1.2;
+  const restingHeight=.531+(scale-baseScale)*1.04;
   const modelPosition=[
     seatX-.03*lift,
-    mix(.531,seatY+.205,emerge),
+    mix(restingHeight,seatY+.205,emerge),
     mix(seatZ+.205+trayTravel(p),seatZ+.15,settle),
   ];
   const mount=unit();
   mount.set(modelPosition,12);
-  const scale=.0595, size=unit();
+  const size=unit();
   size[0]=size[5]=size[10]=scale;
   const angle=shapeRotation([
     (.05+.13*turn)*(1-flip),

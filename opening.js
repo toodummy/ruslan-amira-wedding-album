@@ -1,6 +1,6 @@
-import { makeOpeningScene } from './opening-scene.js?v=leather-album';
-import { photoReveal } from './bedroom.js?v=leather-album';
-import { bookCoverStop, makeWeddingBook, storyEnd } from './wedding-book.js?v=leather-album';
+import { makeOpeningScene } from './opening-scene.js?v=paper-curl';
+import { photoReveal } from './bedroom.js?v=paper-curl';
+import { bookCoverStop, makeWeddingBook, storyEnd } from './wedding-book.js?v=paper-curl';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
