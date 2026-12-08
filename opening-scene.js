@@ -1,18 +1,19 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=eyepiece-flow';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition } from './bedroom.js?v=bronze-stand';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
 attribute vec2 a_uv;
 uniform mat4 u_project;
+uniform float u_vertexScale;
 varying vec3 v_world, v_normal;
 varying vec2 v_uv;
 void main() {
-  v_world=a_position;
+  v_world=a_position*u_vertexScale;
   v_normal=a_normal;
   v_uv=a_uv;
-  gl_Position=u_project*vec4(a_position,1.);
+  gl_Position=u_project*vec4(v_world,1.);
 }`;
 
 const fragmentRoom = `
@@ -155,6 +156,8 @@ void main() {
   } else if(u_kind==11.) {
     roughness=.31;
     metal=.73;
+  } else if(u_kind==17.) {
+    roughness=.44;
   } else if(u_kind==16.) {
     gl_FragColor=vec4(u_color*.73,1.);
     return;
@@ -391,10 +394,46 @@ function bindMesh(gl, model, mesh) {
   }
 }
 
+async function loadStand() {
+  const response=await fetch(new URL('./objects/jvc-bronze-stand.bin',import.meta.url));
+  if (!response.ok || !response.body) throw new Error('Unable to load the JVC furniture mesh.');
+  const decompressed=response.body.pipeThrough(new DecompressionStream('gzip'));
+  const data=await new Response(decompressed).arrayBuffer();
+  const headerLength=new DataView(data).getUint32(0,true);
+  const payloadOffset=4+headerLength;
+  const batches=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,headerLength)));
+  return batches.map(([color,kind,vertexOffset,indexOffset,count])=>({
+    color,kind,count,
+    vertices:new Uint8Array(data,payloadOffset+vertexOffset,indexOffset-vertexOffset),
+    indices:new Uint16Array(data,payloadOffset+indexOffset,count),
+  }));
+}
+
+function staticBuffer(gl,target,data) {
+  const id=gl.createBuffer();
+  gl.bindBuffer(target,id);
+  gl.bufferData(target,data,gl.STATIC_DRAW);
+  return id;
+}
+
+function bindStandMesh(gl,room,piece) {
+  gl.bindBuffer(gl.ARRAY_BUFFER,piece.mesh);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,piece.indexMesh);
+  // Packed vertices are three signed positions, a normalized normal, then a UV pair.
+  for(const [key,size,type,normalized,offset] of [
+    ['position',3,gl.SHORT,false,0],
+    ['normal',3,gl.BYTE,true,6],
+    ['uv',2,gl.UNSIGNED_BYTE,true,9],
+  ]) {
+    gl.enableVertexAttribArray(room.a[key]);
+    gl.vertexAttribPointer(room.a[key],size,type,normalized,12,offset);
+  }
+}
+
 export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
   if (!gl) return null;
-  const [environment,rugImage,landscapeImage,fabricsImage,materialsImage,leatherImage,lightImage]=await Promise.all([
+  const [environment,rugImage,landscapeImage,fabricsImage,materialsImage,leatherImage,lightImage,standBatches]=await Promise.all([
     loadImage('objects/bedroom-et-preview.webp'),
     loadImage('objects/bedroom-rug-detail.webp'),
     loadImage('objects/bedroom-landscape.webp'),
@@ -402,10 +441,11 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
     loadImage('objects/bedroom-window-light.webp?v=jvc-reference'),
+    loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
   const prefix=derivatives ? '#extension GL_OES_standard_derivatives : enable\n#define ROOM_DERIVATIVES\n' : '';
-  const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection']);
+  const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','vertexScale','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection']);
   const camera=program(gl,vertexCamera,fragmentCamera,['position','normal','uv'],
     ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','iris','environment','window','roomUp','brushed','finder']);
   const photo=texture(gl,environment);
@@ -417,6 +457,12 @@ export async function makeOpeningScene(canvas) {
   const furniture=bedroomMeshes().map(({vertices,color,kind})=>({
     color,kind,count:vertices.length/8,mesh:buffer(gl,vertices),
   }));
+  for (const {vertices,indices,color,kind,count} of standBatches) {
+    furniture.push({color,kind,count,
+      mesh:staticBuffer(gl,gl.ARRAY_BUFFER,vertices),
+      indexMesh:staticBuffer(gl,gl.ELEMENT_ARRAY_BUFFER,indices),
+    });
+  }
   const bakedLight=texture(gl,lightImage);
   const curtains=furniture.filter(piece=>piece.kind===15);
   const parts=zenitParts().map(part=>({
@@ -466,8 +512,14 @@ export async function makeOpeningScene(canvas) {
     function drawRoomPart(piece) {
       gl.uniform3fv(room.u.color,piece.color);
       gl.uniform1f(room.u.kind,piece.kind);
-      bindMesh(gl,room,piece.mesh);
-      gl.drawArrays(gl.TRIANGLES,0,piece.count);
+      gl.uniform1f(room.u.vertexScale,piece.indexMesh ? 1/4096 : 1);
+      if (piece.indexMesh) {
+        bindStandMesh(gl,room,piece);
+        gl.drawElements(gl.TRIANGLES,piece.count,gl.UNSIGNED_SHORT,0);
+      } else {
+        bindMesh(gl,room,piece.mesh);
+        gl.drawArrays(gl.TRIANGLES,0,piece.count);
+      }
     }
     for(const piece of furniture) {
       if(piece.kind!==15) drawRoomPart(piece);

@@ -1,5 +1,5 @@
-import { makeOpeningScene } from './opening-scene.js?v=eyepiece-flow';
-import { photoReveal } from './bedroom.js?v=eyepiece-flow';
+import { makeOpeningScene } from './opening-scene.js?v=bronze-stand';
+import { photoReveal } from './bedroom.js?v=bronze-stand';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
