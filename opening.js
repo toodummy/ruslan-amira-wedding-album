@@ -7,6 +7,8 @@ const canvas = opening.querySelector('.opening-3d');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hasFinePointer = window.matchMedia('(pointer: fine)');
 
+const root = document.documentElement;
+let skipOpening = Boolean(location.hash && location.hash !== '#top');
 let drawScene;
 let frame = 0;
 let width = 0;
@@ -35,7 +37,8 @@ function drawOpening(time) {
   previousFrameTime = time;
   const follow = !motion.matches && visible && lastProgress>=0 &&
     Math.abs(desired-lastProgress)>.0001;
-  const progress = follow ? lastProgress+(desired-lastProgress)*(1-Math.exp(-delta/55)) : desired;
+  const step = (desired-lastProgress)*(1-Math.exp(-delta/55));
+  const progress = follow ? lastProgress+Math.min(step,delta/2400) : desired;
   const movingPointer = Math.abs(targetX-pointerX) + Math.abs(targetY-pointerY) > .002;
   const liveMotion = canvas.dataset.renderer==='webgl' && progress>.06 && progress<.89;
   const idle = Boolean(drawScene && visible && hasFinePointer.matches && !motion.matches
@@ -60,16 +63,21 @@ function drawOpening(time) {
   if (drawScene && visible && (needsDraw || moved || (idle && time-lastDraw>30))) {
     pointerX += (targetX-pointerX)*.12;
     pointerY += (targetY-pointerY)*.12;
-    const scene = drawScene({
-      w:width,h:height,progress:motion.matches?.391:progress,
-      pointerX:motion.matches ? 0 : pointerX,
-      pointerY:motion.matches ? 0 : pointerY,
-      time:time/1000,motion:!motion.matches,
-    });
-    if (scene) {
-      opening.style.setProperty('--finder-radius', scene.finderRadius+'px');
-      opening.style.setProperty('--finder-photo-scale', scene.finderScale);
-      opening.classList.add('has-3d');
+    try {
+      const scene = drawScene({
+        w:width,h:height,progress:motion.matches?.391:progress,
+        pointerX:motion.matches ? 0 : pointerX,
+        pointerY:motion.matches ? 0 : pointerY,
+        time:time/1000,motion:!motion.matches,
+      });
+      if (scene) {
+        opening.style.setProperty('--finder-radius', scene.finderRadius+'px');
+        opening.style.setProperty('--finder-photo-scale', scene.finderScale);
+        opening.classList.add('has-3d');
+        releaseOpening();
+      }
+    } catch (error) {
+      useOpeningFallback(error);
     }
     needsDraw=false;
     lastDraw=time;
@@ -95,16 +103,46 @@ function setOpeningMotion() {
   measureOpening();
 }
 
+function releaseOpening() {
+  if (root.classList.contains('opening-loading')) {
+    window.dispatchEvent(new Event('album-opening-ready'));
+    queueMicrotask(measureOpening);
+  }
+}
+
+function useOpeningFallback(error) {
+  drawScene=null;
+  opening.classList.remove('has-3d');
+  releaseOpening();
+  if (error) console.warn('Using the room background for the opening scene.',error);
+}
+
 async function startScene() {
+  const startedWhileLoading=root.classList.contains('opening-loading');
   try {
     const next=await makeOpeningScene(canvas);
-    if (!next) return;
+    if (!next) return useOpeningFallback();
+    if (startedWhileLoading && !root.classList.contains('opening-loading') && lastProgress>.015) return;
     drawScene=next;
     measureOpening();
   } catch (error) {
-    console.warn('Using the room background for the opening scene.',error);
+    useOpeningFallback(error);
   }
 }
+
+function onScroll() {
+  if (!skipOpening && !motion.matches && !root.classList.contains('opening-loading') &&
+      lastProgress>=0 && lastProgress<.997) {
+    const bottom=window.scrollY+opening.getBoundingClientRect().top+travel;
+    if (window.scrollY>bottom) window.scrollTo({top:bottom,behavior:'instant'});
+  }
+  queueOpening();
+}
+
+document.addEventListener('click',event=>{
+  const link=event.target.closest('a[href="#prints"],a[href="#top"]');
+  if (link) skipOpening=link.getAttribute('href')==='#prints';
+});
 
 stage.addEventListener('pointermove',event => {
   if(event.pointerType!=='mouse' || motion.matches) return;
@@ -119,8 +157,7 @@ stage.addEventListener('pointerleave',()=>{
 });
 canvas.addEventListener('webglcontextlost',event=>{
   event.preventDefault();
-  drawScene=null;
-  opening.classList.remove('has-3d');
+  useOpeningFallback();
 });
 canvas.addEventListener('webglcontextrestored',startScene);
 new IntersectionObserver(([entry])=>{
@@ -130,7 +167,7 @@ new IntersectionObserver(([entry])=>{
     queueOpening();
   }
 }).observe(stage);
-window.addEventListener('scroll',queueOpening,{passive:true});
+window.addEventListener('scroll',onScroll,{passive:true});
 window.addEventListener('resize',measureOpening,{passive:true});
 motion.addEventListener('change',setOpeningMotion);
 document.addEventListener('visibilitychange',queueOpening);

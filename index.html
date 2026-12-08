@@ -23,9 +23,35 @@
       root.dataset.theme = preference("theme", ["light", "dark"]);
     }
   </script>
+  <style>
+    html.opening-loading { overflow: hidden; overscroll-behavior: none; }
+    html.opening-loading body { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+  </style>
+  <script>
+    {
+      const root = document.documentElement;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (!reduced.matches && (!location.hash || location.hash === '#top') && window.scrollY < 2) {
+        root.classList.add('opening-loading');
+        const listeners = new AbortController();
+        const release = () => {
+          root.classList.remove('opening-loading');
+          clearTimeout(deadline);
+          listeners.abort();
+        };
+        const deadline = setTimeout(release, 15000);
+        const listen = {signal:listeners.signal};
+        window.addEventListener('album-opening-ready', release, listen);
+        reduced.addEventListener('change', release, listen);
+        document.addEventListener('click', event => {
+          if (event.target.closest('a[href="#prints"]')) release();
+        }, listen);
+      }
+    }
+  </script>
   <link rel="stylesheet" href="album.css?v=white-borders">
-  <link rel="stylesheet" href="opening.css?v=centered-entrance">
-  <script type="module" src="opening.js?v=centered-entrance"></script>
+  <link rel="stylesheet" href="opening.css?v=opening-ready">
+  <script type="module" src="opening.js?v=opening-ready"></script>
   <script defer src="album.js?v=deep-restoration"></script>
 </head>
 <body>
@@ -64,7 +90,10 @@
           <div class="opening-controls">
             <div class="opening-guide">
               <span class="opening-meter" aria-hidden="true"></span>
-              <span data-copy="scrollGuide">Прокрутите, чтобы заглянуть в объектив</span>
+              <span class="opening-scroll-message" data-copy="scrollGuide">Прокрутите, чтобы заглянуть в объектив</span>
+              <span class="opening-loading-message" role="status">
+                <span lang="ru">Загружается сцена…</span><span lang="en">Loading the scene…</span>
+              </span>
             </div>
             <a class="button opening-link" href="#prints" data-copy="openAlbum">Открыть альбом</a>
           </div>

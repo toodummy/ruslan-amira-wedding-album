@@ -128,6 +128,13 @@
   letter-spacing: .01em;
 }
 .is-animated .opening-guide { display: grid; gap: 10px; }
+.opening-loading-message,
+.opening-loading .opening-scroll-message,
+.opening-loading .opening-meter { display: none; }
+.opening-loading .opening-guide { display: grid; }
+.opening-loading .opening-loading-message { display: block; }
+:root[data-language="en"] .opening-loading-message [lang="ru"],
+:root[data-language="ru"] .opening-loading-message [lang="en"] { display: none; }
 .opening-meter {
   display: block;
   width: min(100%, 155px);
