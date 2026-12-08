@@ -20,7 +20,7 @@ const scaleVector = (a, s) => a.map(x => x * s);
 export const bedroomCameraSeat = [1.57, .77, .78];
 const entrance = {
   center: -1.76, width: 1.90, height: 2.56, thresholdZ: 7.17,
-  leafWidth: .861, leafBottom: .018, hingeInset: .083, hingeZOffset: .065,
+  leafWidth: .8685, leafBottom: .018, hingeInset: .083, hingeZOffset: .065,
 };
 export const bedroomWardrobe = {
   mirrorX: -2.871, near: 1.75, far: 5.065, bottom: .12, top: 2.37,
@@ -33,7 +33,7 @@ export const bedroomWindows = {
 };
 // The packed CRT, stand and VHS mesh was baked in world coordinates.
 const tvOriginalPosition = [1.98, 0, 4.95];
-const tvPosition = [1.86, 0, 6.21];
+const tvPosition = [1.48, 0, 6.49];
 const tvOffset = subtract(tvPosition, tvOriginalPosition);
 export const bedroomTvTransform = unit();
 bedroomTvTransform.set(tvOffset, 12);
@@ -513,7 +513,7 @@ export function bedroomMeshes() {
     softBox('powerCord',[x,outletY,outletZ-.024],[.054,.049,.043],.007);
     const start=tvAt(port);
     powerLead([start,[start[0]+.10,.11+index*.014,start[2]+.045],
-      [2.30-index*.046,.034,tvPosition[2]+.45],[x,.039,outletZ-.088],
+      [2.10-index*.046,.034,tvPosition[2]+.34],[x,.039,outletZ-.088],
       [x,outletY-.082,outletZ-.055],[x,outletY-.022,outletZ-.036]]);
   }
 
@@ -610,8 +610,8 @@ const walkthrough=[
   [.161,entryEye,entryAim],
   [.284,[-2.17,1.53,6.88],[-2.05,1.34,4.30]],
   [.391,[-2.24,1.65,5.60],[-.31,1.19,2.20]],
-  [.506,[.20,1.50,4.93],add([1.98,.91,4.95],tvOffset)],
-  [.533,[.57,1.49,4.81],add([1.96,.97,4.96],tvOffset)],
+  [.506,[.20,1.50,4.93],add([1.98,.91,4.95],scaleVector(tvOffset,.76))],
+  [.533,[.57,1.49,4.81],add([1.96,.97,4.96],scaleVector(tvOffset,.76))],
   [.620,[1.52,1.27,1.99],[1.69,.89,.76]],
   [.671,[1.62,1.23,1.86],[1.71,.89,.76]],
   [.746,[1.65,1.48,2.18],[1.60,.72,1.13]],

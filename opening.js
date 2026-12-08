@@ -1,15 +1,22 @@
-import { makeOpeningScene } from './opening-scene.js?v=tv-curtain-corner';
-import { photoReveal } from './bedroom.js?v=tv-curtain-corner';
+import { makeOpeningScene } from './opening-scene.js?v=leather-album';
+import { photoReveal } from './bedroom.js?v=leather-album';
+import { bookCoverStop, makeWeddingBook, storyEnd } from './wedding-book.js?v=leather-album';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
 const canvas = opening.querySelector('.opening-3d');
+const controls = opening.querySelector('.opening-controls');
+const loadBar = document.querySelector('#opening-load-progress');
+const loadValue = opening.querySelector('.opening-load-value');
+const book = makeWeddingBook(opening);
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hasFinePointer = window.matchMedia('(pointer: fine)');
 
 const root = document.documentElement;
 let skipOpening = Boolean(location.hash && location.hash !== '#top');
 let drawScene;
+let assetsReady = false;
+let storyComplete = false;
 let frame = 0;
 let width = 0;
 let height = 0;
@@ -52,20 +59,27 @@ function positionOpeningLogo(progress) {
 function drawOpening(time) {
   frame = 0;
   const traveled = -opening.getBoundingClientRect().top;
-  const desired = motion.matches ? 0 : Math.min(1,Math.max(0,traveled/travel));
+  const loading = root.classList.contains('opening-loading');
+  const desired = motion.matches || loading ? 0 : traveled>=travel-1 ? storyEnd :
+    Math.max(0,traveled/travel*storyEnd);
   const delta = Math.min(50,Math.max(0,time-previousFrameTime));
   previousFrameTime = time;
-  const follow = !motion.matches && visible && lastProgress>=0 &&
-    Math.abs(desired-lastProgress)>.0001;
-  const step = (desired-lastProgress)*(1-Math.exp(-delta/55));
-  const progress = follow ? lastProgress+Math.min(step,delta/2400) : desired;
+  const remaining = desired-lastProgress;
+  const follow = !skipOpening && !motion.matches && !loading && lastProgress>=0 && Math.abs(remaining)>.0001;
+  const step = remaining*(1-Math.exp(-delta/55));
+  const increment = Math.sign(step)*Math.min(Math.abs(step),delta/2200);
+  const position = follow ? lastProgress+increment : desired;
+  const progress = Math.min(1,position);
+  if (position === storyEnd) storyComplete = true;
+  if (position < .01) storyComplete = false;
   const movingPointer = Math.abs(targetX-pointerX) + Math.abs(targetY-pointerY) > .002;
   const liveMotion = canvas.dataset.renderer==='webgl' && progress>.06 && progress<.89;
   const idle = Boolean(drawScene && visible && hasFinePointer.matches && !motion.matches
     && progress<.94 && !document.hidden && (movingPointer || liveMotion));
-  const moved = lastProgress !== progress;
+  const moved = lastProgress !== position;
+  const reachedPortrait = lastProgress < 1 && position >= 1;
   if (moved) {
-    lastProgress = progress;
+    lastProgress = position;
     const reveal = photoReveal(progress);
     const variables = {
       '--title-alpha': 1 - easeBetween(.02, .25, progress),
@@ -78,10 +92,15 @@ function drawOpening(time) {
     };
     Object.entries(variables).forEach(([name, value]) => opening.style.setProperty(name, value));
   }
-  positionOpeningLogo(progress);
+  if (moved || needsDraw) {
+    positionOpeningLogo(progress);
+    if (!motion.matches) book.draw(position);
+    controls.inert = position>=1.15;
+    opening.style.setProperty('--controls-alpha',1-easeBetween(1.02,1.15,position));
+  }
   opening.style.setProperty('--footer-lift', `${Math.max(0, Math.min(75, 75-traveled))}px`);
 
-  if (drawScene && visible && (needsDraw || moved || (idle && time-lastDraw>30))) {
+  if (drawScene && visible && (position<=1 || reachedPortrait) && (needsDraw || moved || (idle && time-lastDraw>30))) {
     pointerX += (targetX-pointerX)*.12;
     pointerY += (targetY-pointerY)*.12;
     try {
@@ -95,15 +114,15 @@ function drawOpening(time) {
         opening.style.setProperty('--finder-radius', scene.finderRadius+'px');
         opening.style.setProperty('--finder-photo-scale', scene.finderScale);
         opening.classList.add('has-3d');
-        releaseOpening();
       }
     } catch (error) {
       useOpeningFallback(error);
     }
-    needsDraw=false;
     lastDraw=time;
   }
 
+  needsDraw=false;
+  if (loading && assetsReady) releaseOpening();
   if (idle || follow) queueOpening();
 }
 
@@ -125,44 +144,95 @@ function setOpeningMotion() {
 }
 
 function releaseOpening() {
-  if (root.classList.contains('opening-loading')) {
-    window.dispatchEvent(new Event('album-opening-ready'));
-    queueMicrotask(measureOpening);
-  }
+  setLoadProgress(100);
+  window.dispatchEvent(new Event('album-opening-ready'));
+  measureOpening();
+}
+
+function setLoadProgress(percent) {
+  const value = Math.floor(percent);
+  loadBar.value = value;
+  loadValue.textContent = value+'%';
 }
 
 function useOpeningFallback(error) {
   drawScene=null;
   opening.classList.remove('has-3d');
-  releaseOpening();
   if (error) console.warn('Using the room background for the opening scene.',error);
 }
 
 async function startScene() {
-  const startedWhileLoading=root.classList.contains('opening-loading');
   try {
-    const next=await makeOpeningScene(canvas);
-    if (!next) return useOpeningFallback();
-    if (startedWhileLoading && !root.classList.contains('opening-loading') && lastProgress>.015) return;
-    drawScene=next;
+    drawScene = await makeOpeningScene(canvas);
+    if (!drawScene) useOpeningFallback();
     measureOpening();
   } catch (error) {
     useOpeningFallback(error);
   }
 }
 
+async function loadOpening() {
+  let sceneFraction = 0;
+  let loadedImages = 0;
+  const images = [opening.querySelector('.opening-room'), opening.querySelector('.opening-logo'),
+    opening.querySelector('.opening-screen img'), ...book.assets];
+  const update = () => setLoadProgress(95*(.72*sceneFraction+.28*loadedImages/images.length));
+  const scene = makeOpeningScene(canvas, fraction => {
+    sceneFraction = fraction;
+    update();
+  }).then(renderer => { drawScene = renderer; }, useOpeningFallback).finally(() => {
+    sceneFraction = 1;
+    update();
+  });
+  const imageLoads = images.map(image => image.decode().finally(() => {
+    loadedImages += 1;
+    update();
+  }));
+  await Promise.allSettled([scene,...imageLoads]);
+  book.preparePortrait();
+  assetsReady = true;
+  measureOpening();
+}
+
+function openingBottom() {
+  return Math.floor(window.scrollY+opening.getBoundingClientRect().top+travel);
+}
+
+function holdOpening() {
+  return !skipOpening && !motion.matches && !storyComplete && !root.classList.contains('opening-loading');
+}
+
 function onScroll() {
-  if (!skipOpening && !motion.matches && !root.classList.contains('opening-loading') &&
-      lastProgress>=0 && lastProgress<.997) {
-    const bottom=window.scrollY+opening.getBoundingClientRect().top+travel;
-    if (window.scrollY>bottom) window.scrollTo({top:bottom,behavior:'instant'});
+  if (holdOpening() && window.scrollY>openingBottom()) {
+    window.scrollTo({top:openingBottom(),behavior:'instant'});
   }
   queueOpening();
 }
 
+window.addEventListener('wheel',event=>{
+  if (!holdOpening() || event.ctrlKey || event.deltaY<=0 || !event.cancelable) return;
+  const units=event.deltaMode===1 ? 16 : event.deltaMode===2 ? height : 1;
+  if (window.scrollY+event.deltaY*units>openingBottom()) {
+    event.preventDefault();
+    window.scrollTo({top:openingBottom(),behavior:'instant'});
+  }
+},{passive:false});
+
 document.addEventListener('click',event=>{
   const link=event.target.closest('a[href="#prints"],a[href="#top"]');
-  if (link) skipOpening=link.getAttribute('href')==='#prints';
+  if (!link || event.defaultPrevented) return;
+  if (link.matches('.opening-link') && !motion.matches) {
+    event.preventDefault();
+    skipOpening=false;
+    const top=window.scrollY+opening.getBoundingClientRect().top;
+    window.scrollTo({top:top+travel*bookCoverStop/storyEnd,behavior:'instant'});
+    return;
+  }
+  skipOpening=link.hash==='#prints';
+});
+window.addEventListener('hashchange',()=>{
+  skipOpening=Boolean(location.hash && location.hash!=='#top');
+  queueOpening();
 });
 
 stage.addEventListener('pointermove',event => {
@@ -193,4 +263,4 @@ window.addEventListener('resize',measureOpening,{passive:true});
 motion.addEventListener('change',setOpeningMotion);
 document.addEventListener('visibilitychange',queueOpening);
 setOpeningMotion();
-startScene();
+loadOpening();

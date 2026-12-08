@@ -12,7 +12,7 @@
   background: #21150f;
   color: #fff0d6;
 }
-.opening.is-animated { height: 340svh; }
+.opening.is-animated { height: 736svh; }
 .opening-stage {
   position: relative;
   height: 100svh;
@@ -148,7 +148,31 @@
 .opening-loading .opening-scroll-message,
 .opening-loading .opening-meter { display: none; }
 .opening-loading .opening-guide { display: grid; }
-.opening-loading .opening-loading-message { display: block; }
+.opening-loading .opening-loading-message {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+  row-gap: 9px;
+  width: min(58vw, 260px);
+}
+.opening-loading .opening-link { visibility: hidden; }
+.opening-controls { opacity: var(--controls-alpha, 1); }
+.opening-controls:focus-within { opacity: 1; }
+.opening-controls[inert] { pointer-events: none; }
+#opening-load-progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  background: #d2a37565;
+  color: #ffdbad;
+  overflow: hidden;
+}
+#opening-load-progress::-webkit-progress-bar { background: #d2a37565; }
+#opening-load-progress::-webkit-progress-value { background: #ffdbad; }
+#opening-load-progress::-moz-progress-bar { background: #ffdbad; }
 :root[data-language="en"] .opening-loading-message [lang="ru"],
 :root[data-language="ru"] .opening-loading-message [lang="en"] { display: none; }
 .opening-meter {
@@ -191,4 +215,150 @@
   .opening.is-animated { height: auto; }
   .is-animated .opening-stage { position: relative; }
   .is-animated .opening-guide { display: none; }
+}
+
+/* The same portrait leaves the finder and lands in the cover's recessed frame. */
+.portrait-transferring .opening-screen img { visibility: hidden; }
+.wedding-book-scene {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  perspective: 1300px;
+}
+.is-animated .wedding-book-scene { display: block; }
+.wedding-book-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, #594330, #281c14 67%, #140e0b);
+  opacity: var(--book-alpha, 0);
+}
+.wedding-book {
+  --book-open: 0;
+  --portrait-seated: 0;
+  --leather: #59321f;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(42vw, 47svh, 425px);
+  aspect-ratio: 4 / 5;
+  transform: translate(calc(-50% + var(--book-open) * 50%), -50%);
+  transform-style: preserve-3d;
+  opacity: var(--book-alpha, 0);
+}
+.wedding-book-stack, .wedding-book-left, .wedding-book-cover, .wedding-book-leaf, .wedding-book-paper,
+.wedding-book-front, .wedding-book-binding {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 11px 11px 3px;
+}
+.wedding-book-stack, .wedding-book-left {
+  background: repeating-linear-gradient(0deg,#a48862 0 1px,#e6d3ac 1px 3px);
+  border: 5px solid #352015;
+  box-shadow: 0 16px 27px #090503b8;
+}
+.wedding-book-stack { transform: translate3d(4px,6px,-2px); }
+.wedding-book-left {
+  transform: translate3d(-100%,5px,-2px);
+  border-radius: 10px 0 0 10px;
+  opacity: var(--book-open);
+  background: #ac8d60;
+}
+.wedding-book-cover, .wedding-book-leaf {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.wedding-book-cover { transform: rotateY(calc(-180deg * var(--book-open))); }
+.wedding-book-front, .wedding-book-binding, .wedding-book-paper { backface-visibility: hidden; }
+.wedding-book-front {
+  display: grid;
+  grid-template-rows: 15% 1fr 17%;
+  justify-items: center;
+  align-items: center;
+  gap: 5%;
+  padding: 8% 10%;
+  background: linear-gradient(90deg, #26160f99, transparent 9%, #e6be861e 75%, #23110970),
+    var(--leather) url('objects/zenit-leather.webp') center / 137px 137px;
+  background-blend-mode: normal, soft-light;
+  border: 1px solid #895d40;
+  box-shadow: inset 0 0 24px #24140ec7, 0 14px 35px #0f0906b9;
+}
+.wedding-book-front::before {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border: 1px solid #d5ab736f;
+  border-radius: 2px 7px 7px 2px;
+}
+.wedding-book-crest {
+  width: 21%;
+  max-height: 100%;
+  object-fit: contain;
+  align-self: start;
+  border-radius: 4px;
+  box-shadow: 0 2px 5px #1a100d80;
+}
+.wedding-book-slot {
+  position: relative;
+  height: 100%;
+  max-width: 90%;
+  aspect-ratio: 1280 / 1460;
+  background: #291a13;
+  border: 1px solid #b68b59;
+  box-shadow: inset 0 3px 9px #0c0604b3, 0 1px 1px #e3b57c66;
+  overflow: hidden;
+}
+.wedding-book-portrait, .wedding-book-flight {
+  position: absolute;
+  display: block;
+  background: #eee0be;
+  padding: clamp(2px, .42vw, 7px);
+  object-fit: contain;
+}
+.wedding-book-portrait { inset: 0; width: 100%; height: 100%; opacity: var(--portrait-seated); }
+.wedding-book-flight { z-index: 31; top: 0; left: 0; transform-origin: center; box-shadow: 0 9px 24px #100905a6; }
+.wedding-book-flight[hidden] { display: none; }
+.wedding-book-inscription {
+  align-self: center;
+  text-align: center;
+  color: #edcc93;
+  font: 600 clamp(.76rem, 3.1vw, 1.9rem)/1.05 var(--type);
+  text-shadow: 0 1px 1px #20130e;
+}
+.wedding-book-inscription small {
+  display: block;
+  margin-top: .48em;
+  font: .67em/1 var(--mono);
+  letter-spacing: .16em;
+}
+.wedding-book-binding {
+  transform: rotateY(180deg);
+  background: linear-gradient(90deg,#9b744c,#c2a57a 35%,#9f8056);
+  box-shadow: inset 0 0 22px #664627a6;
+}
+.wedding-book-leaf { transform: rotateY(calc(-180deg * var(--page-turn, 0))); }
+.wedding-book-paper {
+  display: grid;
+  place-items: center;
+  padding: 10% 12%;
+  background: linear-gradient(90deg,#a68a62 0%,#dbc79f 7%,#f2e5c7 26%,#ecdebd 100%);
+  border: 1px solid #ac925f;
+  box-shadow: inset 0 0 13px #86674638, 2px 4px 8px #170e0938;
+}
+.wedding-book-paper img {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px #62492d75);
+}
+.wedding-book-back {
+  transform: rotateY(180deg);
+  border-radius: 11px 0 0 11px;
+  background: linear-gradient(270deg,#a68a62 0%,#dbc79f 7%,#f2e5c7 26%,#ecdebd 100%);
+}
+@media (max-width: 650px) {
+  .wedding-book { width: min(45vw, 52svh); }
 }

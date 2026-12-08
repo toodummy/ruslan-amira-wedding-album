@@ -30,28 +30,28 @@
   <script>
     {
       const root = document.documentElement;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if (!reduced.matches && (!location.hash || location.hash === '#top') && window.scrollY < 2) {
+      if (!location.hash || location.hash === '#top') {
+        history.scrollRestoration = 'manual';
         root.classList.add('opening-loading');
         const listeners = new AbortController();
+        const listen = {signal:listeners.signal};
         const release = () => {
           root.classList.remove('opening-loading');
-          clearTimeout(deadline);
           listeners.abort();
         };
-        const deadline = setTimeout(release, 15000);
-        const listen = {signal:listeners.signal};
         window.addEventListener('album-opening-ready', release, listen);
-        reduced.addEventListener('change', release, listen);
+        window.addEventListener('error', event => {
+          if (event.target.id === 'opening-script') release();
+        }, {...listen, capture:true});
         document.addEventListener('click', event => {
-          if (event.target.closest('a[href="#prints"]')) release();
+          if (event.target.closest('a[href="#prints"]')) event.preventDefault();
         }, listen);
       }
     }
   </script>
   <link rel="stylesheet" href="album.css?v=white-borders">
-  <link rel="stylesheet" href="opening.css?v=room-finishes">
-  <script type="module" src="opening.js?v=tv-curtain-corner"></script>
+  <link rel="stylesheet" href="opening.css?v=leather-album">
+  <script type="module" id="opening-script" src="opening.js?v=leather-album"></script>
   <script defer src="album.js?v=deep-restoration"></script>
 </head>
 <body>
@@ -82,6 +82,32 @@
                  sizes="min(82vw, 60.49svh, 900px)" alt="" width="1680" height="1916" decoding="async">
           </div>
         </div>
+        <div class="wedding-book-scene" aria-hidden="true">
+          <div class="wedding-book">
+            <div class="wedding-book-left"></div>
+            <div class="wedding-book-stack"></div>
+            <div class="wedding-book-leaf">
+              <div class="wedding-book-paper"><img src="previews/03-color.webp" alt="" decoding="async"></div>
+            </div>
+            <div class="wedding-book-leaf">
+              <div class="wedding-book-paper"><img src="previews/02-color.webp" alt="" decoding="async"></div>
+              <div class="wedding-book-paper wedding-book-back"><img src="previews/02-color.webp" alt="" decoding="async"></div>
+            </div>
+            <div class="wedding-book-leaf">
+              <div class="wedding-book-paper"><img src="previews/01-restored.webp?v=deep-restoration" alt="" decoding="async"></div>
+              <div class="wedding-book-paper wedding-book-back"><img src="previews/01-restored.webp?v=deep-restoration" alt="" decoding="async"></div>
+            </div>
+            <div class="wedding-book-cover">
+              <div class="wedding-book-binding"></div>
+              <div class="wedding-book-front">
+                <img class="wedding-book-crest" src="objects/family-crest.webp" alt="" width="384" height="384">
+                <div class="wedding-book-slot"><img class="wedding-book-portrait" alt=""></div>
+                <div class="wedding-book-inscription"><span data-copy="ruslan">Руслан</span> <span data-copy="amira">и Амира</span><small>1982</small></div>
+              </div>
+            </div>
+          </div>
+          <img class="wedding-book-flight" alt="">
+        </div>
         <div class="opening-layout wrap">
           <div class="opening-copy">
             <img class="opening-logo" src="objects/family-crest.webp" alt="Къардэн" width="384" height="384">
@@ -92,8 +118,12 @@
             <div class="opening-guide">
               <span class="opening-meter" aria-hidden="true"></span>
               <span class="opening-scroll-message" data-copy="scrollGuide">Прокрутите, чтобы заглянуть в объектив</span>
-              <span class="opening-loading-message" role="status">
-                <span lang="ru">Загружается сцена…</span><span lang="en">Loading the scene…</span>
+              <span class="opening-loading-message">
+                <label for="opening-load-progress">
+                  <span lang="ru">Загрузка альбома</span><span lang="en">Loading the album</span>
+                </label>
+                <span class="opening-load-value" aria-hidden="true">0%</span>
+                <progress id="opening-load-progress" max="100" value="0"></progress>
               </span>
             </div>
             <a class="button opening-link" href="#prints" data-copy="openAlbum">Открыть альбом</a>

@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows, bedroomTvTransform } from './bedroom.js?v=tv-curtain-corner';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows, bedroomTvTransform } from './bedroom.js?v=leather-album';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -499,10 +499,10 @@ function mirrorVisible(project,{mirrorX,near,far,bottom,top}) {
   return [0,1,2].every(axis=>[-1,1].every(sign=>corners.some(c=>c[3]+sign*c[axis]>=0)));
 }
 
-export async function makeOpeningScene(canvas) {
+export async function makeOpeningScene(canvas, onLoadProgress = () => {}) {
   const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
   if (!gl) return null;
-  const [environment,rugImage,landscapeImage,bedsideImage,fabricsImage,materialsImage,leatherImage,lightImage,standBatches]=await Promise.all([
+  const assets = [
     loadImage('objects/bedroom-et-preview.webp'),
     loadImage('objects/bedroom-rug-detail.webp'),
     loadImage('objects/bedroom-landscape.webp'),
@@ -512,7 +512,16 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/zenit-leather.webp'),
     loadImage('objects/bedroom-window-light.webp?v=room-finishes'),
     loadStand(),
-  ]);
+  ];
+  let loaded = 0;
+  const results = await Promise.allSettled(assets.map(asset => asset.finally(() => {
+    loaded += 1;
+    onLoadProgress(loaded/assets.length);
+  })));
+  const failure = results.find(result => result.status === 'rejected');
+  if (failure) throw failure.reason;
+  const [environment,rugImage,landscapeImage,bedsideImage,fabricsImage,materialsImage,leatherImage,lightImage,standBatches] =
+    results.map(result => result.value);
   const derivatives=gl.getExtension('OES_standard_derivatives');
   const prefix=derivatives ? '#extension GL_OES_standard_derivatives : enable\n#define ROOM_DERIVATIVES\n' : '';
   const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','object','vertexScale','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection','windowLayout','windowFrame','mirrorOptions','mirrorReady','mirror','cameraSeat']);
