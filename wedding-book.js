@@ -1,4 +1,4 @@
-import { createPaperRenderer } from './paper-curl.js?v=seamless-pages';
+import { createPaperRenderer } from './paper-curl.js?v=photo-corners';
 
 export const storyEnd = 2.65;
 export const bookCoverStop = 1.49;

@@ -66,6 +66,13 @@ void main() {
   vec3 copy = texture2D(u_photo,imagePoint).rgb;
   float hasPhoto = step(max(fromPhoto.x,fromPhoto.y),0.0);
   vec3 color = mix(paper*(1.0-shadow),copy,hasPhoto);
+  vec2 printSize = u_photoRect.zw*u_pageSize;
+  vec2 printCorner = min(imagePoint,1.0-imagePoint)*printSize;
+  float cornerLength = clamp(printSize.x*.11,7.0,30.0);
+  float inset = (printCorner.x+printCorner.y)/cornerLength;
+  float corner = hasPhoto*(1.0-smoothstep(.95,1.03,inset));
+  vec3 backing = mix(vec3(.82,.66,.42),vec3(.36,.23,.13),smoothstep(.15,.80,inset));
+  color = mix(color,backing,corner);
   vec2 edge = min(v_uv,1.0-v_uv)*u_pageSize;
   float rim = (1.0-smoothstep(0.0,1.4,min(edge.x,edge.y)))*.34;
   color = mix(color,vec3(.45,.32,.20),rim+v_shadow*.63);
