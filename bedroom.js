@@ -564,9 +564,11 @@ export function roomTransforms(progress) {
   return [identityDoor,leaf,multiply(leaf,handle),tray];
 }
 
+const entryEye=[entrance.center,1.37,8.62];
+const entryAim=[entrance.center,1.31,entrance.thresholdZ];
 const walkthrough=[
-  [0,[-2.20,1.37,8.62],[-2.12,1.31,7.17]],
-  [.161,[-2.20,1.37,8.62],[-2.12,1.31,7.17]],
+  [0,entryEye,entryAim],
+  [.161,entryEye,entryAim],
   [.284,[-2.17,1.53,6.88],[-2.05,1.34,4.30]],
   [.391,[-2.24,1.65,5.60],[-.31,1.19,2.20]],
   [.506,[.20,1.50,4.53],[1.76,.91,4.95]],
