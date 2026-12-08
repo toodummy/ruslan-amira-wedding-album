@@ -18,6 +18,9 @@ const add = (a, b) => a.map((x, i) => x + b[i]);
 const scaleVector = (a, s) => a.map(x => x * s);
 
 export const bedroomCameraSeat = [1.04, .77, .78];
+export const bedroomWardrobe = {
+  mirrorX: -2.871, near: 1.75, far: 3.96, bottom: .12, top: 2.37,
+};
 export const bedroomWindows = {
   centers: [1.40, 4.12], width: 1.30, sill: .67, head: 2.49, glassX: 2.789,
 };
@@ -29,7 +32,7 @@ const backdrop = {
   mattress: ['#b9a68d', 5], quilt: ['#b8a68a', 5], pillow: ['#cdb894', 5], piping: ['#bfab87', 5],
   sage: ['#a9a786', 13], lace: ['#f1e9d6', 6], sheer: ['#fff6e3', 15], drape: ['#a67b5d', 7], curtainHem: ['#ab805d', 5],
   daylight: ['#f8f0de', 8], radiator: ['#b4a78f', 0], painting: ['#ffffff', 9],
-  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8],
+  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18],
 };
 
 // Shared world coordinates keep the furniture and the article's camera in the same depth buffer.
@@ -115,11 +118,11 @@ export function bedroomMeshes() {
   const roomEnd=7.17;
   const roomCenter=(roomEnd-.08)/2;
   const roomDepth=roomEnd+.08;
-  box('floor',[0,-.053,roomCenter],[5.40,.10,roomDepth]);
-  box('ceiling',[0,2.96,roomCenter],[5.44,.12,roomDepth]);
-  box('plaster',[0,1.45,-.065],[5.46,2.91,.13]);
-  box('plaster',[0,1.45,roomEnd],[5.46,2.91,.13]);
-  box('plaster',[-2.72,1.45,roomCenter],[.13,2.91,roomDepth]);
+  box('floor',[-.375,-.053,roomCenter],[6.15,.10,roomDepth]);
+  box('ceiling',[-.375,2.96,roomCenter],[6.19,.12,roomDepth]);
+  box('plaster',[-.375,1.45,-.065],[6.21,2.91,.13]);
+  box('plaster',[-.375,1.45,roomEnd],[6.21,2.91,.13]);
+  box('plaster',[-3.47,1.45,roomCenter],[.13,2.91,roomDepth]);
   const {centers,width,sill,head,glassX}=bedroomWindows;
   const half=width/2;
   const wallSpan=(from,to)=>{
@@ -132,7 +135,7 @@ export function bedroomMeshes() {
     box('plaster',[2.72,sill/2,z],[.15,sill,width]);
     box('plaster',[2.72,(head+2.91)/2,z],[.15,2.91-head,width]);
   }
-  for(const [x,z,w,d] of [[0,.02,5.39,.11],[0,roomEnd-.08,5.39,.11],[-2.62,roomCenter,.14,roomDepth],[2.62,roomCenter,.14,roomDepth]]) {
+  for(const [x,z,w,d] of [[-.375,.02,6.14,.11],[-.375,roomEnd-.08,6.14,.11],[-3.37,roomCenter,.14,roomDepth],[2.62,roomCenter,.14,roomDepth]]) {
     box('trim',[x,2.81,z],[w,.21,d]);
     box('ceiling',[x,2.69,z],[w*1.015,.030,d*1.09]);
     box('trim',[x,2.884,z],[w*1.015,.032,d*1.09]);
@@ -141,14 +144,14 @@ export function bedroomMeshes() {
     box('walnut',[x,.132,z],[w*1.01,.023,d*.99]);
     box('trim',[x,2.716,z],[w*1.026,.041,d*1.12]);
   }
-  for(let i=0;i<88;i++) {
-    const x=-2.61+i*.06;
+  for(let i=0;i<100;i++) {
+    const x=-3.33+i*.06;
     const z=.062+i*.065;
     box('ceiling',[x,2.80,.091],[.018,.062,.034]);
     box('ceiling',[x,2.80,roomEnd-.15],[.018,.062,.034]);
   }
   for(let z=.062;z<roomEnd-.08;z+=.065) {
-    for(const wall of [-2.555,2.555]) box('ceiling',[wall,2.80,z],[.035,.062,.018]);
+    for(const wall of [-3.305,2.555]) box('ceiling',[wall,2.80,z],[.035,.062,.018]);
   }
   plane('rug',40,45,(u,v)=>{
     const ripple=.004*Math.sin(u*49+v*27)*Math.pow(Math.abs(v-.5)*2.,6);
@@ -304,8 +307,39 @@ export function bedroomMeshes() {
     },false,true);
   };
   bedsideTable(bedroomCameraSeat,1);
-  // Width follows the clearance between the headboard and the left wall.
-  bedsideTable([-2.35,bedroomCameraSeat[1],bedroomCameraSeat[2]],.73);
+  bedsideTable([-2.51,bedroomCameraSeat[1],bedroomCameraSeat[2]],1);
+
+  // Closed wardrobe with three sliding leaves, each framed around a full-height mirror.
+  const {mirrorX,near,far,bottom,top}=bedroomWardrobe;
+  const wardrobeCenter=(near+far)/2, wardrobeWidth=far-near;
+  softBox('darkWood',[mirrorX-.278,1.226,wardrobeCenter],[.482,2.43,wardrobeWidth],.014);
+  softBox('walnut',[mirrorX-.256,2.45,wardrobeCenter],[.545,.074,wardrobeWidth+.048],.012);
+  box('darkWood',[mirrorX-.254,.073,wardrobeCenter],[.536,.115,wardrobeWidth+.023]);
+  for(const y of [.111,2.377]) {
+    box('darkWood',[mirrorX-.016,y,wardrobeCenter],[.048,.027,wardrobeWidth-.035]);
+    for(const shift of [-.009,.009]) {
+      box('brass',[mirrorX+shift,y+.014,wardrobeCenter],[.006,.003,wardrobeWidth-.064]);
+    }
+  }
+  const doorWidth=(wardrobeWidth-.075)/3;
+  for(let panel=0;panel<3;panel++) {
+    const center=near+.0375+doorWidth*(panel+.5);
+    const innerWidth=doorWidth-.079;
+    const doorHeight=top-bottom;
+    box('walnut',[mirrorX-.052,(bottom+top)/2,center],[.040,doorHeight,doorWidth-.009]);
+    plane('wardrobeMirror',1,1,(u,v)=>[
+      mirrorX,mix(bottom+.047,top-.045,v),mix(center-innerWidth/2,center+innerWidth/2,u),
+    ],true);
+    for(const side of [-1,1]) {
+      box('darkWood',[mirrorX+.002,(bottom+top)/2,center+side*(doorWidth/2-.017)],
+        [.021,doorHeight,.034]);
+    }
+    for(const y of [bottom+.021,top-.021]) {
+      box('darkWood',[mirrorX+.002,y,center],[.021,.042,doorWidth-.010]);
+    }
+    const grip=center+doorWidth*.43;
+    softBox('brass',[mirrorX+.014,1.105,grip],[.025,.182,.010],.004);
+  }
 
   // Gilt landscape above the headboard.
   box('walnut',[-.72,2.077,.054],[1.34,.94,.11]);
@@ -398,7 +432,7 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
     mix(mix(1.37,1.15,phone),modelPosition[1]-.04*closeup,focus)+y*.18*steer,
     mix(2.20,.84,focus),
   ];
-  const focal=1/Math.tan(mix(mix(1.00,1.52,phone),.77,closeup)/2);
+  const focal=1/Math.tan(mix(mix(1.11,1.56,phone),.77,closeup)/2);
   const projectionScale=zenitEyepieceDiameter*focal*scale*h/4;
   const coverRadius=Math.hypot(w,h)/2+1;
   const startDistance=approach[2]-eyepiece[2];

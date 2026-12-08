@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
-import { cameraPart, shapeRotation } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWindows } from './bedroom.js?v=matched-nightstands';
+import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWardrobe, bedroomWindows } from './bedroom.js?v=mirrored-wardrobe';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -18,9 +18,9 @@ void main() {
 
 const fragmentRoom = `
 precision highp float;
-uniform vec3 u_color, u_eye, u_windowLayout, u_windowFrame;
-uniform float u_kind, u_progress;
-uniform sampler2D u_rug, u_art, u_fabrics, u_materials, u_bakedLight, u_reflection;
+uniform vec3 u_color, u_eye, u_windowLayout, u_windowFrame, u_mirrorOptions;
+uniform float u_kind, u_progress, u_mirrorReady;
+uniform sampler2D u_rug, u_art, u_fabrics, u_materials, u_bakedLight, u_reflection, u_mirror;
 varying vec3 v_world, v_normal;
 varying vec2 v_uv;
 
@@ -43,7 +43,7 @@ vec2 probeUV(float slice,vec2 position) {
   return vec2((offset.x+position.x+.5)/432.,1.-(offset.y+position.y+.5)/256.);
 }
 vec3 lightingAt(vec3 normal) {
-  vec3 inside=clamp((v_world+normal*.054-vec3(-2.76,-.055,-.08))/vec3(5.58,3.055,7.50),0.,1.);
+  vec3 inside=clamp((v_world+normal*.054-vec3(-3.51,-.055,-.08))/vec3(6.33,3.055,7.50),0.,1.);
   vec3 lattice=inside*vec3(53.,31.,63.);
   return mix(texture2D(u_bakedLight,probeUV(floor(lattice.z),lattice.xy)).rgb,
     texture2D(u_bakedLight,probeUV(min(63.,floor(lattice.z)+1.),lattice.xy)).rgb,
@@ -83,6 +83,13 @@ vec3 toneMap(vec3 c) {
 }
 
 void main() {
+  if(v_world.x<u_mirrorOptions.z) discard;
+  if(u_kind==18.) {
+    vec2 uv=gl_FragCoord.xy*u_mirrorOptions.xy;
+    vec3 image=u_mirrorReady>.5 ? texture2D(u_mirror,uv).rgb : mix(u_color,texture2D(u_reflection,v_uv).rgb,.45);
+    gl_FragColor=vec4(image*vec3(.86,.88,.89)+vec3(.033,.034,.037),1.);
+    return;
+  }
   vec3 surface=normalize(v_normal);
   vec3 view=normalize(u_eye-v_world);
   vec3 n=dot(surface,view)<0.?-surface:surface;
@@ -395,7 +402,7 @@ function bindMesh(gl, model, mesh) {
 }
 
 async function loadStand() {
-  const response=await fetch(new URL('./objects/jvc-bronze-stand.bin?v=bed-view',import.meta.url));
+  const response=await fetch(new URL('./objects/jvc-bronze-stand.bin?v=mirrored-wardrobe',import.meta.url));
   if (!response.ok || !response.body) throw new Error('Unable to load the JVC furniture mesh.');
   const decompressed=response.body.pipeThrough(new DecompressionStream('gzip'));
   const data=await new Response(decompressed).arrayBuffer();
@@ -430,6 +437,44 @@ function bindStandMesh(gl,room,piece) {
   }
 }
 
+function makeMirrorTarget(gl,width,height) {
+  const limit=Math.min(.5,720/Math.max(width,height));
+  const w=Math.max(1,Math.round(width*limit)),h=Math.max(1,Math.round(height*limit));
+  const color=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,color);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const depth=gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+  const framebuffer=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,color,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+  const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  const dispose=()=>{
+    gl.deleteFramebuffer(framebuffer);
+    gl.deleteRenderbuffer(depth);
+    gl.deleteTexture(color);
+  };
+  if(!complete) {
+    dispose();
+    return null;
+  }
+  return {color,framebuffer,w,h,dispose};
+}
+
+function mirrorVisible(project) {
+  const {mirrorX,near,far,bottom,top}=bedroomWardrobe;
+  const corners=[near,far].flatMap(z=>[bottom,top].map(y=>
+    [0,1,2,3].map(i=>project[i]*mirrorX+project[4+i]*y+project[8+i]*z+project[12+i])));
+  return [0,1,2].every(axis=>[-1,1].every(sign=>corners.some(c=>c[3]+sign*c[axis]>=0)));
+}
+
 export async function makeOpeningScene(canvas) {
   const gl=canvas.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
   if (!gl) return null;
@@ -440,12 +485,12 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=matched-nightstands'),
+    loadImage('objects/bedroom-window-light.webp?v=mirrored-wardrobe'),
     loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');
   const prefix=derivatives ? '#extension GL_OES_standard_derivatives : enable\n#define ROOM_DERIVATIVES\n' : '';
-  const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','vertexScale','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection','windowLayout','windowFrame']);
+  const room=program(gl,vertexRoom,prefix+fragmentRoom,['position','normal','uv'],['project','vertexScale','color','eye','kind','progress','rug','art','fabrics','materials','bakedLight','reflection','windowLayout','windowFrame','mirrorOptions','mirrorReady','mirror']);
   const camera=program(gl,vertexCamera,fragmentCamera,['position','normal','uv'],
     ['project','model','opening','color','roughness','grain','glass','label','labelMap','glint','skin','alloy','iris','environment','window','roomUp','brushed','finder']);
   const photo=texture(gl,environment);
@@ -472,13 +517,20 @@ export async function makeOpeningScene(canvas) {
     label:part.texture ? texture(gl,part.texture) : null,
     base:shapeRotation(part.rotation || [0,0,0]),
   }));
-  let width=0,height=0;
+  const mirrorTransform=unit();
+  mirrorTransform[0]=-1;
+  mirrorTransform[12]=2*bedroomWardrobe.mirrorX;
+  let width=0,height=0,mirrorTarget;
+
 
   function size(w,h) {
     width=w; height=h;
     const pixelRatio=Math.min(window.devicePixelRatio || 1,1.65,Math.sqrt(2000000/(w*h)));
     canvas.width=Math.max(1,Math.round(w*pixelRatio));
     canvas.height=Math.max(1,Math.round(h*pixelRatio));
+    gl.activeTexture(gl.TEXTURE7);
+    mirrorTarget?.dispose();
+    mirrorTarget=makeMirrorTarget(gl,canvas.width,canvas.height);
     gl.viewport(0,0,canvas.width,canvas.height);
   }
   canvas.dataset.renderer='webgl';
@@ -492,10 +544,7 @@ export async function makeOpeningScene(canvas) {
 
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(.20,.145,.107,1.);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(room.item);
-    gl.uniformMatrix4fv(room.u.project,false,frame.roomProject);
-    gl.uniform3fv(room.u.eye,frame.eye);
     gl.uniform3fv(room.u.windowLayout,[...bedroomWindows.centers,bedroomWindows.width]);
     gl.uniform3fv(room.u.windowFrame,[bedroomWindows.sill,bedroomWindows.head,bedroomWindows.glassX]);
     gl.uniform1f(room.u.progress,progress);
@@ -523,15 +572,38 @@ export async function makeOpeningScene(canvas) {
         gl.drawArrays(gl.TRIANGLES,0,piece.count);
       }
     }
-    for(const piece of furniture) {
-      if(piece.kind!==15) drawRoomPart(piece);
+    function drawRoom(reflected) {
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      for(const piece of furniture) {
+        if(piece.kind!==15 && (!reflected || piece.kind!==18)) drawRoomPart(piece);
+      }
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      curtains.forEach(drawRoomPart);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
     }
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-    curtains.forEach(drawRoomPart);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
+    const renderMirror=mirrorTarget && mirrorVisible(frame.roomProject);
+    gl.uniform1i(room.u.mirror,7);
+    if(renderMirror) {
+      bindTexture(gl,7,photo);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,mirrorTarget.framebuffer);
+      gl.viewport(0,0,mirrorTarget.w,mirrorTarget.h);
+      gl.uniformMatrix4fv(room.u.project,false,multiply(frame.roomProject,mirrorTransform));
+      gl.uniform3fv(room.u.eye,[2*bedroomWardrobe.mirrorX-frame.eye[0],frame.eye[1],frame.eye[2]]);
+      gl.uniform3f(room.u.mirrorOptions,0,0,bedroomWardrobe.mirrorX+.002);
+      gl.uniform1f(room.u.mirrorReady,0);
+      drawRoom(true);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.viewport(0,0,canvas.width,canvas.height);
+    }
+    bindTexture(gl,7,renderMirror ? mirrorTarget.color : photo);
+    gl.uniformMatrix4fv(room.u.project,false,frame.roomProject);
+    gl.uniform3fv(room.u.eye,frame.eye);
+    gl.uniform3f(room.u.mirrorOptions,1/canvas.width,1/canvas.height,-10);
+    gl.uniform1f(room.u.mirrorReady,renderMirror ? 1 : 0);
+    drawRoom(false);
     Object.values(room.a).forEach(location=>gl.disableVertexAttribArray(location));
 
     gl.useProgram(camera.item);
