@@ -240,7 +240,7 @@
   --leather: #59321f;
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(60% - 9% * var(--book-open));
   width: min(42vw, 47svh, 425px);
   aspect-ratio: 4 / 5;
   transform: translate(calc(-50% + var(--book-open) * 50%), -50%);
