@@ -537,7 +537,7 @@ function projection(aspect, focal, near) {
   return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
 }
 
-export const photoReveal = progress => smooth(.802,.997,progress);
+export const photoReveal = progress => smooth(.862,.997,progress);
 
 const identityDoor=unit();
 const doorPivot=[entrance.center-entrance.width/2+entrance.hingeInset,entrance.leafBottom,
@@ -552,7 +552,8 @@ function pivotRotation(rotation,pivot) {
   return matrix;
 }
 
-const trayTravel=progress=>.30*smooth(.577,.666,progress);
+const trayOpens=.674,trayOpen=.746;
+const trayTravel=progress=>.30*smooth(trayOpens,trayOpen,progress);
 
 export function roomTransforms(progress) {
   const leaf=pivotRotation([0,-1.44*smooth(.052,.178,progress),0],doorPivot);
@@ -570,7 +571,9 @@ const walkthrough=[
   [.391,[-2.24,1.65,5.60],[-.31,1.19,2.20]],
   [.506,[.20,1.50,4.53],[1.76,.91,4.95]],
   [.533,[.57,1.49,4.41],[1.74,.97,4.96]],
-  [.66,[bedroomCameraSeat[0]+.05,1.46,2.29],[bedroomCameraSeat[0],.61,1.10]],
+  [.620,[1.52,1.27,1.99],[1.69,.89,.76]],
+  [.671,[1.62,1.23,1.86],[1.71,.89,.76]],
+  [.746,[1.65,1.48,2.18],[1.60,.72,1.13]],
 ];
 
 function walkthroughPose(progress) {
@@ -586,12 +589,13 @@ function walkthroughPose(progress) {
 
 export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion}) {
   const aspect=w/h, phone=1-smooth(.62,1.1,aspect);
-  const closeup=smooth(.62,.84,p);
-  const lift=smooth(.669,.760,p),turn=smooth(.686,.83,p),close=smooth(.73,.90,p);
-  const flip=smooth(.695,.785,p);
-  const lock=smooth(.710,.785,p),push=smooth(.785,.997,p);
+  const portraitFocus=smooth(.55,.62,p)*(1-smooth(.669,.731,p));
+  const closeup=smooth(.76,.87,p);
+  const lift=smooth(.754,.826,p),turn=smooth(.777,.88,p),close=smooth(.81,.94,p);
+  const flip=smooth(.780,.845,p);
+  const lock=smooth(.798,.850,p),push=smooth(.850,.997,p);
   const [seatX,seatY,seatZ]=bedroomCameraSeat;
-  const emerge=smooth(.669,.712,p),settle=smooth(.714,.760,p);
+  const emerge=smooth(.754,.798,p),settle=smooth(.799,.833,p);
   const modelPosition=[
     seatX-.03*lift,
     mix(.531,seatY+.205,emerge),
@@ -609,9 +613,9 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const eyepiece=modelPosition.map((value,i)=>value+scale*(
     angle[i]*zenitEyepiece[0]+angle[i+4]*zenitEyepiece[1]+angle[i+8]*zenitEyepiece[2]
   ));
-  const steer=(1-lock)*smooth(.24,.40,p);
+  const steer=(1-lock)*smooth(.24,.40,p)*(1-.73*portraitFocus);
   const [pathEye,pathAim]=walkthroughPose(p);
-  const zenitFocus=smooth(.622,.70,p);
+  const zenitFocus=smooth(.728,.802,p);
   const approach=[
     pathEye[0]+x*.11*steer,
     mix(pathEye[1],1.12,closeup)+y*.13*steer,
@@ -622,7 +626,8 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
     mix(pathAim[1],modelPosition[1]-.04*closeup,zenitFocus)+y*.18*steer,
     mix(pathAim[2],modelPosition[2]-.07*lift,zenitFocus),
   ];
-  const focal=1/Math.tan(mix(mix(1.11,1.66,phone),.77,closeup)/2);
+  const roomFov=mix(mix(1.11,1.66,phone),.85,portraitFocus);
+  const focal=1/Math.tan(mix(roomFov,.77,closeup)/2);
   const projectionScale=zenitEyepieceDiameter*focal*scale*h/4;
   const coverRadius=Math.hypot(w,h)/2+1;
   const startDistance=approach[2]-eyepiece[2];
@@ -637,7 +642,7 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
 
   return {
     root, view, project, roomProject:multiply(project,view), eye,objectTransforms:roomTransforms(p),
-    finderRadius, finderScale:finderRadius/coverRadius,
+    finderRadius, finderScale:finderRadius/coverRadius,zenitVisible:p>trayOpens,
     p, orbit:turn, approach:closeup, turn,
     close, focusSpin:2.15*turn+(motion?Math.sin(time*.9)*.035*lift:0), glint:p*4.1,
   };

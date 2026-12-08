@@ -1,5 +1,5 @@
-import { makeOpeningScene } from './opening-scene.js?v=white-frame';
-import { photoReveal } from './bedroom.js?v=white-frame';
+import { makeOpeningScene } from './opening-scene.js?v=photo-first';
+import { photoReveal } from './bedroom.js?v=photo-first';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
@@ -50,7 +50,7 @@ function drawOpening(time) {
       '--screen-alpha': reveal,
       '--screen-scale': .84 + .16 * reveal,
       '--iris': `${13 + 106 * reveal}%`,
-      '--finder-alpha': easeBetween(.802,.870,progress),
+      '--finder-alpha': easeBetween(.862,.922,progress),
       '--progress': progress,
     };
     Object.entries(variables).forEach(([name, value]) => opening.style.setProperty(name, value));

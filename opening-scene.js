@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=white-frame';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=photo-first';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -626,6 +626,7 @@ export async function makeOpeningScene(canvas) {
     drawRoom(false);
     Object.values(room.a).forEach(location=>gl.disableVertexAttribArray(location));
 
+    if(!frame.zenitVisible) return frame;
     gl.useProgram(camera.item);
     gl.uniformMatrix4fv(camera.u.project,false,frame.project);
     const view=frame.view;
