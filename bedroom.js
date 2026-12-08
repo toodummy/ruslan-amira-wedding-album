@@ -18,6 +18,9 @@ const add = (a, b) => a.map((x, i) => x + b[i]);
 const scaleVector = (a, s) => a.map(x => x * s);
 
 export const bedroomCameraSeat = [1.04, .77, .78];
+export const bedroomWindows = {
+  centers: [1.40, 4.12], width: 1.30, sill: .67, head: 2.49, glassX: 2.789,
+};
 const backdrop = {
   plaster: ['#c5ad8e', 1], ceiling: ['#e2d8c3', 1], trim: ['#ded0b4', 0],
   floor: ['#936345', 2], cherry: ['#744731', 2], darkWood: ['#4d3024', 2],
@@ -113,9 +116,17 @@ export function bedroomMeshes() {
   box('ceiling',[0,2.96,2.95],[5.44,.12,6.2]);
   box('plaster',[0,1.45,-.065],[5.46,2.91,.13]);
   box('plaster',[-2.72,1.45,3],[.13,2.91,6.13]);
-  // Separate plaster sections give the right wall a deep window reveal.
-  for(const [y,z,h,d] of [[1.45,.37,2.91,.84],[1.45,5.08,2.91,2.13],[.299,2.42,.598,3.27],[2.721,2.42,.358,3.27]]) {
-    box('plaster',[2.72,y,z],[.15,h,d]);
+  const {centers,width,sill,head,glassX}=bedroomWindows;
+  const half=width/2;
+  const wallSpan=(from,to)=>{
+    box('plaster',[2.72,1.45,(from+to)/2],[.15,2.91,to-from]);
+  };
+  wallSpan(-.08,centers[0]-half);
+  wallSpan(centers[0]+half,centers[1]-half);
+  wallSpan(centers[1]+half,6.14);
+  for (const z of centers) {
+    box('plaster',[2.72,sill/2,z],[.15,sill,width]);
+    box('plaster',[2.72,(head+2.91)/2,z],[.15,2.91-head,width]);
   }
   for(const [x,z,w,d] of [[0,.02,5.39,.11],[-2.62,3,.14,6],[2.62,3,.14,6]]) {
     box('trim',[x,2.81,z],[w,.21,d]);
@@ -132,16 +143,25 @@ export function bedroomMeshes() {
     box('ceiling',[x,2.80,.091],[.018,.062,.034]);
     if(z<5.95) for(const wall of [-2.555,2.555]) box('ceiling',[wall,2.80,z],[.035,.062,.018]);
   }
-  for(const x of [-1.075,1.10]) {
-    softBox('cherry',[x,1.46,5.93],[.26,2.92,.25],.027);
-    box('walnut',[x+(x<0?.12:-.12),1.46,5.84],[.061,2.92,.10]);
-    box('darkWood',[x+(x<0?.1:-.1),1.46,5.986],[.035,2.92,.05]);
+  // Return wall on either side of the doorway, finished in the same plaster.
+  for (const [left,right] of [[-2.73,-1.075],[1.10,2.73]]) {
+    const x=(left+right)/2;
+    box('plaster',[x,1.455,6.02],[right-left,2.91,.16]);
+    box('trim',[x,2.81,5.91],[right-left,.21,.11]);
   }
-  box('cherry',[.025,2.79,5.93],[2.45,.26,.25]);
-  box('walnut',[.025,2.64,5.83],[2.22,.07,.10]);
-  softBox('cherry',[1.81,1.36,6.12],[.60,2.71,.075],.020,-.42);
-  for(const y of [.43,1.30,2.17]) box('darkWood',[1.8,y,6.07],[.37,.60,.025],-.42);
-  box('gold',[1.56,1.05,6.03],[.10,.045,.08],-.42);
+  box('plaster',[.0125,2.794,6.02],[2.175,.233,.16]);
+  for(const x of [-1.075,1.10]) {
+    softBox('trim',[x,1.46,5.93],[.26,2.92,.25],.027);
+    box('trim',[x+(x<0?.12:-.12),1.46,5.84],[.061,2.92,.10]);
+  }
+  box('trim',[.025,2.79,5.93],[2.45,.26,.25]);
+  box('trim',[.025,2.64,5.83],[2.22,.07,.10]);
+  box('floor',[.025,-.053,6.69],[2.64,.10,1.48]);
+  box('ceiling',[.025,2.96,6.69],[2.64,.12,1.48]);
+  for (const x of [-1.29,1.34]) {
+    box('plaster',[x,1.455,6.69],[.13,2.91,1.48]);
+  }
+  box('plaster',[.025,1.455,7.43],[2.76,2.91,.13]);
   plane('rug',40,45,(u,v)=>{
     const ripple=.004*Math.sin(u*49+v*27)*Math.pow(Math.abs(v-.5)*2.,6);
     return [mix(-2.45,2.45,u),.015+ripple,mix(5.85,.53,v)];
@@ -154,46 +174,56 @@ export function bedroomMeshes() {
     }
   }
 
-  // Lace-covered window with a separate valance, patterned side drapes and radiator.
-  box('daylight',[2.789,1.57,2.43],[.019,2.01,3.25]);
-  for(const z of [.812,4.055]) softBox('trim',[2.639,1.579,z],[.23,1.997,.085],.016);
-  for(const z of [1.886,2.932]) box('trim',[2.675,1.57,z],[.07,1.99,.034]);
-  for(const y of [.60,1.53,2.54]) box('trim',[2.61,y,2.44],[.10,.063,3.14]);
-  for(const z of [.91,1.93,2.94,4.00]) box('trim',[2.61,1.56,z],[.10,1.99,.055]);
-  box('trim',[2.54,.59,2.44],[.27,.058,3.25]);
-  for(let i=0;i<24;i++) rounded('radiator',[2.53,.335,1.09+i*.116],[.16,.42,.065],.38);
-  box('radiator',[2.50,.17,2.42],[.085,.047,2.83]);
-  const lacePoint=(u,v)=>{
-    const pleats=TAU*(14*u+.095*Math.sin(33*u))+.2*(1-v)*Math.sin(18*u);
-    const fold=(.041+.013*Math.sin(v*Math.PI))*Math.sin(pleats)+.008*Math.sin(pleats*2);
-    const hem=.14+.077*Math.pow(.5-.5*Math.cos(TAU*12*u),.9);
-    return [2.467+fold,mix(hem,2.58,v),mix(.86,4.04,u)+.014*Math.sin(u*27)*(1-v)];
-  };
-  plane('sheer',160,32,lacePoint,false,true);
-  for(let i=0;i<160;i++) rod('lace',lacePoint(i/160,0),lacePoint((i+1)/160,0),.0029,4);
-  for(const [near,far] of [[.43,1.19],[3.83,4.30]]) {
-    const side=near<2 ? 1 : -1;
-    const drape=(u,v)=>{
-      const pleat=TAU*(5.2*u+.067*Math.sin(u*25))+ .52*(1-v)*Math.sin(u*8);
-      const fold=Math.sin(pleat)*(.080+.022*Math.sin(v*Math.PI))+.024*Math.sin(pleat*2-.63);
-      const pull=.10*Math.sin(v*Math.PI)*Math.pow(side===1?u:1-u,2.);
-      return [2.358+fold,mix(.060+.028*Math.sin(u*33),2.69,v),mix(near,far,u)-side*pull];
+  // Matching two-pane windows, each with its own treatment and sill.
+  const windowMid=(sill+head)/2;
+  const windowHeight=head-sill;
+  for (const z of centers) {
+    box('daylight',[glassX,windowMid,z],[.019,windowHeight,width]);
+    for (const side of [-1,1]) {
+      softBox('trim',[2.627,windowMid,z+side*half],[.24,windowHeight,.076],.014);
+    }
+    for (const y of [sill,head]) box('trim',[2.614,y,z],[.15,.065,width+.07]);
+    box('trim',[2.495,windowMid,z],[.088,windowHeight,.044]);
+    box('trim',[2.542,sill-.012,z],[.256,.052,width+.15]);
+    for (let i=0;i<10;i++) {
+      rounded('radiator',[2.53,.33,z+(i-4.5)*.107],[.16,.42,.064],.38);
+    }
+    box('radiator',[2.50,.17,z],[.085,.047,1.06]);
+
+    const lacePoint=(u,v)=>{
+      const pleats=TAU*(7*u+.095*Math.sin(21*u))+.2*(1-v)*Math.sin(18*u);
+      const fold=.023*Math.sin(pleats);
+      const hem=sill+.022+.027*Math.pow(.5-.5*Math.cos(TAU*9*u),.9);
+      return [2.538+fold,mix(hem,head,v),z+mix(-half,half,u)];
     };
-    plane('drape',93,37,drape,false,true);
-    for(let i=0;i<87;i++) rod('curtainHem',drape(i/87,0),drape((i+1)/87,0),.0037,5);
-    for(const edge of [0,1]) for(let i=0;i<43;i++) {
-      rod('curtainHem',drape(edge,i/43),drape(edge,(i+1)/43),.0037,5);
+    plane('sheer',68,28,lacePoint,false,true);
+    for (let i=0;i<68;i++) rod('lace',lacePoint(i/68,0),lacePoint((i+1)/68,0),.0023,4);
+
+    for (const side of [-1,1]) {
+      const drape=(u,v)=>{
+        const pleat=TAU*(3.25*u+.06*Math.sin(v*10));
+        const fold=.038*Math.sin(pleat)+.009*Math.sin(2*pleat);
+        const gather=.047*Math.sin(v*Math.PI);
+        return [2.474+fold,mix(.424+.015*Math.sin(TAU*3*u),2.59,v),
+          z+side*(half+mix(-.048,.23,u)+gather*(1-u))];
+      };
+      plane('drape',35,30,drape,side<0,true);
+      for (let i=0;i<35;i++) rod('curtainHem',drape(i/35,0),drape((i+1)/35,0),.0032,5);
+      for (let i=0;i<30;i++) rod('curtainHem',drape(0,i/30),drape(0,(i+1)/30),.003,5);
+    }
+
+    const valance=(u,v)=>{
+      const rise=.11*Math.pow(.5-.5*Math.cos(TAU*5*u),.75);
+      return [2.430+.025*Math.sin(TAU*14*u),mix(2.375+rise,2.63,v),
+        z+mix(-half-.24,half+.24,u)];
+    };
+    plane('drape',88,16,valance,false,true);
+    for (let i=0;i<88;i++) rod('curtainHem',valance(i/88,0),valance((i+1)/88,0),.0036,5);
+    rod('brass',[2.44,2.627,z-half-.27],[2.44,2.627,z+half+.27],.021);
+    for (const side of [-1,1]) {
+      rounded('gold',[2.44,2.627,z+side*(half+.28)],[.072,.072,.072],.70);
     }
   }
-  const valance=(u,v)=>{
-    const rise=.17*Math.pow(.5-.5*Math.cos(TAU*9*u),.8);
-    return [2.25+.049*Math.sin(TAU*(14*u+.12*Math.cos(v*3)))+.048*Math.sin(v*Math.PI),
-      mix(2.28+rise,2.71,v),mix(.48,4.33,u)];
-  };
-  plane('drape',171,20,valance,false,true);
-  for(let i=0;i<144;i++) rod('curtainHem',valance(i/144,0),valance((i+1)/144,0),.0047,5);
-  rod('brass',[2.33,2.704,.37],[2.33,2.704,4.39],.027);
-  for(const z of [.34,4.42]) rounded('gold',[2.33,2.704,z],[.083,.082,.083],.7);
 
   // Bed frame, individually tufted headboard, pillows and draped fabrics.
   softBox('darkWood',[-.72,.208,1.97],[2.56,.38,2.97],.042);
@@ -336,7 +366,7 @@ function lookAt(eye, target) {
   ]);
 }
 
-export const bedroomWindowPosition = [2.43,2.18,2.39];
+export const bedroomWindowPosition = [2.43,2.18,bedroomWindows.centers[0]];
 function projection(aspect, focal, near) {
   const f=focal,far=28;
   return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
