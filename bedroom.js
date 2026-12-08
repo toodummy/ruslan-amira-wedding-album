@@ -39,7 +39,7 @@ const backdrop = {
   mattress: ['#b9a68d', 5], quilt: ['#b8a68a', 5], pillow: ['#cdb894', 5], piping: ['#bfab87', 5],
   sage: ['#a9a786', 13], lace: ['#f1e9d6', 6], sheer: ['#fff6e3', 15], drape: ['#a67b5d', 7], curtainHem: ['#ab805d', 5],
   daylight: ['#f8f0de', 8], radiator: ['#b4a78f', 0], painting: ['#ffffff', 9],
-  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18], doorGlass: ['#423b33', 20], bedsidePhoto: ['#d9c8ac', 21],
+  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18], doorGlass: ['#423b33', 20], bedsidePhoto: ['#d9c8ac', 21], whitePhotoFrame: ['#fafafa', 0],
 };
 
 // Shared world coordinates keep the furniture and the article's camera in the same depth buffer.
@@ -406,15 +406,13 @@ export function bedroomMeshes() {
   bedsideTable(bedroomCameraSeat,1,true);
   bedsideTable([-2.51,bedroomCameraSeat[1],bedroomCameraSeat[2]],1);
 
-  // The original portrait sits in a small dark-wood frame with a brass inner edge.
+  // The framed print measures 20 by 30 centimetres.
   const [photoX,photoY,photoZ]=bedroomCameraSeat;
-  const frameYaw=-.22;
-  const frameAt=pose([photoX+.139,photoY+.188,photoZ-.083],frameYaw);
-  const photoW=.165,photoH=photoW*848/464;
-  softBox('darkWood',frameAt([0,0,0]),[photoW+.055,photoH+.060,.026],.010,frameYaw);
-  softBox('brass',frameAt([0,0,.013]),[photoW+.017,photoH+.018,.010],.004,frameYaw);
-  plane('bedsidePhoto',1,1,(u,v)=>frameAt([(u-.5)*photoW,(v-.5)*photoH,.020]));
-  softBox('walnut',frameAt([0,-.179,-.014]),[photoW+.085,.018,.115],.005,frameYaw);
+  const frameYaw=-.22, photoW=.20, photoH=.30;
+  const frameAt=pose([photoX+.139,photoY+.181,photoZ-.083],frameYaw);
+  softBox('whitePhotoFrame',frameAt([0,0,0]),[photoW+.040,photoH+.040,.028],.007,frameYaw);
+  plane('bedsidePhoto',1,1,(u,v)=>frameAt([(u-.5)*photoW,(v-.5)*photoH,.016]));
+  softBox('whitePhotoFrame',frameAt([0,-.167,-.014]),[photoW+.056,.022,.103],.006,frameYaw);
 
   // Closed wardrobe with three sliding leaves, each framed around a full-height mirror.
   const {mirrorX,near,far,bottom,top}=bedroomWardrobe;

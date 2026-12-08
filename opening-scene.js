@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=zenit-drawer';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=white-frame';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -496,7 +496,7 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-et-preview.webp'),
     loadImage('objects/bedroom-rug-detail.webp'),
     loadImage('objects/bedroom-landscape.webp'),
-    loadImage('objects/bedside-family-photo.webp').catch(()=>null),
+    loadImage('objects/bedside-family-photo.webp?v=white-frame').catch(()=>null),
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
