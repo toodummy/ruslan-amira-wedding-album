@@ -1,5 +1,5 @@
-import { makeOpeningScene } from './opening-scene.js?v=room-finishes';
-import { photoReveal } from './bedroom.js?v=room-finishes';
+import { makeOpeningScene } from './opening-scene.js?v=tv-curtain-corner';
+import { photoReveal } from './bedroom.js?v=tv-curtain-corner';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');

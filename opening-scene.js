@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=room-finishes';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomCameraSeat, bedroomWardrobe, bedroomDresser, bedroomWindows, bedroomTvTransform } from './bedroom.js?v=tv-curtain-corner';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -592,7 +592,8 @@ export async function makeOpeningScene(canvas) {
       }
       if(piece.kind===9) bindTexture(gl,1,art);
       if(piece.kind===21 && bedsidePhoto) bindTexture(gl,1,bedsidePhoto);
-      gl.uniformMatrix4fv(room.u.object,false,frame.objectTransforms[piece.motionPart??0]);
+      const transform=piece.indexMesh ? bedroomTvTransform : frame.objectTransforms[piece.motionPart??0];
+      gl.uniformMatrix4fv(room.u.object,false,transform);
       gl.uniform3fv(room.u.color,piece.color);
       gl.uniform1f(room.u.kind,piece.kind===21 && !bedsidePhoto ? 0 : piece.kind);
       gl.uniform1f(room.u.vertexScale,piece.indexMesh ? 1/4096 : 1);

@@ -31,6 +31,13 @@ export const bedroomDresser = {
 export const bedroomWindows = {
   centers: [1.40, 4.12], width: 1.30, sill: .67, head: 2.49, glassX: 2.789,
 };
+// The packed CRT, stand and VHS mesh was baked in world coordinates.
+const tvOriginalPosition = [1.98, 0, 4.95];
+const tvPosition = [1.86, 0, 6.21];
+const tvOffset = subtract(tvPosition, tvOriginalPosition);
+export const bedroomTvTransform = unit();
+bedroomTvTransform.set(tvOffset, 12);
+
 const backdrop = {
   plaster: ['#c5ad8e', 1], ceiling: ['#e2d8c3', 1], trim: ['#ded0b4', 0],
   floor: ['#d2985b', 19], cherry: ['#744731', 2], darkWood: ['#4d3024', 2],
@@ -261,30 +268,39 @@ export function bedroomMeshes() {
     plane('sheer',68,28,lacePoint,false,true);
     for (let i=0;i<68;i++) rod('lace',lacePoint(i/68,0),lacePoint((i+1)/68,0),.0023,4);
 
+    const cornerWindow = z === centers.at(-1);
+    const rightEdge = cornerWindow ? roomEnd-.139 : z+half+.57;
+    const extension = rightEdge-(z+half+.57);
     for (const side of [-1,1]) {
+      const isRight = side > 0;
+      const panelWidth = isRight ? rightEdge-(z+half-.12) : .49;
+      const columns = isRight && cornerWindow ? Math.ceil(51*panelWidth/.69) : 51;
       const drape=(u,v)=>{
-        const pleat=TAU*(4.65*u+.06*Math.sin(v*10));
+        const pleats=isRight ? 4.65*panelWidth/.69 : 4.65;
+        const pleat=TAU*(pleats*u+.06*Math.sin(v*10));
         const fold=.038*Math.sin(pleat)+.009*Math.sin(2*pleat);
         const gather=.047*Math.sin(v*Math.PI);
-        const width=side>0?mix(-.12,.57,u):mix(-.14,.35,u);
+        const width=isRight ? -.12+panelWidth*u : mix(-.14,.35,u);
         return [(side>0?2.566:2.474)+fold,mix(.036+.012*Math.sin(TAU*3*u),2.59,v),
           z+side*(half+width+gather*(1-u))];
       };
-      plane('drape',51,36,drape,side<0,true);
-      for (let i=0;i<51;i++) rod('curtainHem',drape(i/51,0),drape((i+1)/51,0),.0032,5);
+      plane('drape',columns,36,drape,side<0,true);
+      for (let i=0;i<columns;i++) rod('curtainHem',drape(i/columns,0),drape((i+1)/columns,0),.0032,5);
       for (let i=0;i<36;i++) rod('curtainHem',drape(0,i/36),drape(0,(i+1)/36),.003,5);
     }
 
+    const valanceScale = 1+extension/(width+.94);
+    const valanceColumns = Math.ceil(88*valanceScale);
     const valance=(u,v)=>{
-      const rise=.11*Math.pow(.5-.5*Math.cos(TAU*5*u),.75);
-      return [2.430+.025*Math.sin(TAU*14*u),mix(2.375+rise,2.63,v),
-        z+mix(-half-.36,half+.58,u)];
+      const rise=.11*Math.pow(.5-.5*Math.cos(TAU*Math.round(5*valanceScale)*u),.75);
+      return [2.430+.025*Math.sin(TAU*14*valanceScale*u),mix(2.375+rise,2.63,v),
+        mix(z-half-.36,rightEdge+.01,u)];
     };
-    plane('drape',88,16,valance,false,true);
-    for (let i=0;i<88;i++) rod('curtainHem',valance(i/88,0),valance((i+1)/88,0),.0036,5);
-    rod('brass',[2.44,2.627,z-half-.39],[2.44,2.627,z+half+.61],.021);
-    for (const side of [-1,1]) {
-      rounded('gold',[2.44,2.627,z+side*(half+(side>0?.62:.40))],[.072,.072,.072],.70);
+    plane('drape',valanceColumns,16,valance,false,true);
+    for (let i=0;i<valanceColumns;i++) rod('curtainHem',valance(i/valanceColumns,0),valance((i+1)/valanceColumns,0),.0036,5);
+    rod('brass',[2.44,2.627,z-half-.39],[2.44,2.627,rightEdge+.04],.021);
+    for (const end of [z-half-.40,rightEdge+.05]) {
+      rounded('gold',[2.44,2.627,end],[.072,.072,.072],.70);
     }
   }
 
@@ -480,7 +496,8 @@ export function bedroomMeshes() {
   ],true);
 
   // The CRT and VHS power leads run to a twin wall outlet to the right of the doors.
-  const tvAt=pose([1.98,0,4.95],Math.atan2(-.47-1.98,.95-4.95));
+  const [originalTvX,,originalTvZ]=tvOriginalPosition;
+  const tvAt=pose(tvPosition,Math.atan2(-.47-originalTvX,.95-originalTvZ));
   const outletX=2.08,outletY=.26,outletZ=roomEnd-.102;
   softBox('powerOutlet',[outletX,outletY,outletZ],[.199,.109,.024],.008);
   function powerLead(points) {
@@ -496,7 +513,7 @@ export function bedroomMeshes() {
     softBox('powerCord',[x,outletY,outletZ-.024],[.054,.049,.043],.007);
     const start=tvAt(port);
     powerLead([start,[start[0]+.10,.11+index*.014,start[2]+.045],
-      [2.36-index*.046,.034,5.47],[2.43-index*.034,.026,6.64],[x,.039,6.98],
+      [2.30-index*.046,.034,tvPosition[2]+.45],[x,.039,outletZ-.088],
       [x,outletY-.082,outletZ-.055],[x,outletY-.022,outletZ-.036]]);
   }
 
@@ -593,8 +610,8 @@ const walkthrough=[
   [.161,entryEye,entryAim],
   [.284,[-2.17,1.53,6.88],[-2.05,1.34,4.30]],
   [.391,[-2.24,1.65,5.60],[-.31,1.19,2.20]],
-  [.506,[.20,1.50,4.53],[1.98,.91,4.95]],
-  [.533,[.57,1.49,4.41],[1.96,.97,4.96]],
+  [.506,[.20,1.50,4.93],add([1.98,.91,4.95],tvOffset)],
+  [.533,[.57,1.49,4.81],add([1.96,.97,4.96],tvOffset)],
   [.620,[1.52,1.27,1.99],[1.69,.89,.76]],
   [.671,[1.62,1.23,1.86],[1.71,.89,.76]],
   [.746,[1.65,1.48,2.18],[1.60,.72,1.13]],
