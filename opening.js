@@ -1,5 +1,5 @@
-import { makeOpeningScene } from './opening-scene.js?v=centered-entrance';
-import { photoReveal } from './bedroom.js?v=centered-entrance';
+import { makeOpeningScene } from './opening-scene.js?v=room-finishes';
+import { photoReveal } from './bedroom.js?v=room-finishes';
 
 const opening = document.querySelector('.opening');
 const stage = opening.querySelector('.opening-stage');
@@ -27,6 +27,26 @@ let targetY = 0;
 function easeBetween(start, end, value) {
   const ratio = Math.min(1, Math.max(0, (value - start) / (end - start)));
   return ratio * ratio * (3 - 2 * ratio);
+}
+
+const openingLogo=opening.querySelector('.opening-logo');
+const mastheadLogo=document.querySelector('.masthead-logo');
+const flyingLogo=document.querySelector('.flying-logo');
+
+function positionOpeningLogo(progress) {
+  const phase=easeBetween(.008,.20,progress);
+  const docked=motion.matches ? (window.scrollY>opening.offsetTop || skipOpening) : phase===1;
+  const flying=!motion.matches && phase>0 && !docked;
+  if(flying) {
+    const from=openingLogo.getBoundingClientRect(),to=mastheadLogo.getBoundingClientRect();
+    const x=from.left+(to.left-from.left)*phase;
+    const y=from.top+(to.top-from.top)*phase;
+    flyingLogo.style.width=(from.width+(to.width-from.width)*phase)+'px';
+    flyingLogo.style.height='auto';
+    flyingLogo.style.transform=`translate3d(${x}px,${y}px,0)`;
+  }
+  root.classList.toggle('logo-in-flight',flying);
+  root.classList.toggle('logo-docked',docked);
 }
 
 function drawOpening(time) {
@@ -58,6 +78,7 @@ function drawOpening(time) {
     };
     Object.entries(variables).forEach(([name, value]) => opening.style.setProperty(name, value));
   }
+  positionOpeningLogo(progress);
   opening.style.setProperty('--footer-lift', `${Math.max(0, Math.min(75, 75-traveled))}px`);
 
   if (drawScene && visible && (needsDraw || moved || (idle && time-lastDraw>30))) {

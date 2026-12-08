@@ -26,7 +26,7 @@ export const bedroomWardrobe = {
   mirrorX: -2.871, near: 1.75, far: 5.065, bottom: .12, top: 2.37,
 };
 export const bedroomDresser = {
-  center: 6.06, width: 1.695, mirrorWidth: 1.41, mirrorBottom: .97, mirrorTop: 2.03,
+  center: 6.06, width: 1.695, mirrorWidth: 1.41, mirrorBottom: .86, mirrorTop: 1.92, mirrorX: -3.32,
 };
 export const bedroomWindows = {
   centers: [1.40, 4.12], width: 1.30, sill: .67, head: 2.49, glassX: 2.789,
@@ -39,7 +39,7 @@ const backdrop = {
   mattress: ['#b9a68d', 5], quilt: ['#b8a68a', 5], pillow: ['#cdb894', 5], piping: ['#bfab87', 5],
   sage: ['#a9a786', 13], lace: ['#f1e9d6', 6], sheer: ['#fff6e3', 15], drape: ['#a67b5d', 7], curtainHem: ['#ab805d', 5],
   daylight: ['#f8f0de', 8], radiator: ['#b4a78f', 0], painting: ['#ffffff', 9],
-  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18], doorGlass: ['#423b33', 20], bedsidePhoto: ['#d9c8ac', 21], whitePhotoFrame: ['#fafafa', 0],
+  crystal: ['#e5dac1', 12], bulbs: ['#ffe8bf', 8], wardrobeMirror: ['#adb8b9', 18], dresserMirror: ['#adb8b9', 22], doorGlass: ['#28231f', 20], bedsidePhoto: ['#d9c8ac', 21], whitePhotoFrame: ['#fafafa', 0], powerCord: ['#24201d',0], powerOutlet: ['#e5d7bf',0],
 };
 
 // Shared world coordinates keep the furniture and the article's camera in the same depth buffer.
@@ -266,8 +266,9 @@ export function bedroomMeshes() {
         const pleat=TAU*(4.65*u+.06*Math.sin(v*10));
         const fold=.038*Math.sin(pleat)+.009*Math.sin(2*pleat);
         const gather=.047*Math.sin(v*Math.PI);
-        return [2.474+fold,mix(.036+.012*Math.sin(TAU*3*u),2.59,v),
-          z+side*(half+mix(-.14,.35,u)+gather*(1-u))];
+        const width=side>0?mix(-.12,.57,u):mix(-.14,.35,u);
+        return [(side>0?2.566:2.474)+fold,mix(.036+.012*Math.sin(TAU*3*u),2.59,v),
+          z+side*(half+width+gather*(1-u))];
       };
       plane('drape',51,36,drape,side<0,true);
       for (let i=0;i<51;i++) rod('curtainHem',drape(i/51,0),drape((i+1)/51,0),.0032,5);
@@ -277,13 +278,13 @@ export function bedroomMeshes() {
     const valance=(u,v)=>{
       const rise=.11*Math.pow(.5-.5*Math.cos(TAU*5*u),.75);
       return [2.430+.025*Math.sin(TAU*14*u),mix(2.375+rise,2.63,v),
-        z+mix(-half-.36,half+.36,u)];
+        z+mix(-half-.36,half+.58,u)];
     };
     plane('drape',88,16,valance,false,true);
     for (let i=0;i<88;i++) rod('curtainHem',valance(i/88,0),valance((i+1)/88,0),.0036,5);
-    rod('brass',[2.44,2.627,z-half-.39],[2.44,2.627,z+half+.39],.021);
+    rod('brass',[2.44,2.627,z-half-.39],[2.44,2.627,z+half+.61],.021);
     for (const side of [-1,1]) {
-      rounded('gold',[2.44,2.627,z+side*(half+.40)],[.072,.072,.072],.70);
+      rounded('gold',[2.44,2.627,z+side*(half+(side>0?.62:.40))],[.072,.072,.072],.70);
     }
   }
 
@@ -399,8 +400,10 @@ export function bedroomMeshes() {
       motionPart=0;
     }
     plane('lace',42,36,(u,v)=>{
-      const edge=.008*Math.cos(u*TAU*13)*Math.pow(Math.abs(v-.5)*2,10);
-      return [bx+(-.35+.54*u)*widthScale,by+.004+.0008*Math.sin(u*76+v*63),bz+.145-.5*v+edge];
+      const coverage=Math.sqrt(.90);
+      const edge=.002*Math.cos(u*TAU*13)*Math.pow(Math.abs(v-.5)*2,10);
+      return [bx+(u-.5)*.79*coverage*widthScale,by+.004+.0008*Math.sin(u*76+v*63),
+        bz+(.5-v)*.80*coverage+edge];
     },false,true);
   };
   bedsideTable(bedroomCameraSeat,1,true);
@@ -447,7 +450,7 @@ export function bedroomMeshes() {
   }
 
   // Matching chest of drawers beside the wardrobe, with a framed, planar mirror.
-  const {center,width:dresserWidth,mirrorWidth,mirrorBottom,mirrorTop}=bedroomDresser;
+  const {center,width:dresserWidth,mirrorWidth,mirrorBottom,mirrorTop,mirrorX:dresserGlassX}=bedroomDresser;
   const mirrorCenter=(mirrorBottom+mirrorTop)/2;
   const mirrorHeight=mirrorTop-mirrorBottom;
   softBox('darkWood',[mirrorX-.235,.438,center],[.485,.744,dresserWidth],.018);
@@ -464,19 +467,38 @@ export function bedroomMeshes() {
       rod('brass',[mirrorX+.081,y-.019,z-.038],[mirrorX+.081,y-.019,z+.038],.0075,10);
     }
   }
-  for (const z of [center-mirrorWidth/2+.046,center+mirrorWidth/2-.046]) {
-    box('walnut',[mirrorX-.057,.913,z],[.067,.122,.049]);
-  }
-  softBox('darkWood',[mirrorX-.056,mirrorCenter,center],[.049,mirrorHeight,mirrorWidth],.016);
+  // The dresser mirror sits directly above the back edge of the top.
+  softBox('darkWood',[dresserGlassX-.042,mirrorCenter,center],[.046,mirrorHeight,mirrorWidth],.016);
   for (const y of [mirrorBottom+.021,mirrorTop-.021]) {
-    softBox('walnut',[mirrorX-.006,y,center],[.049,.044,mirrorWidth],.008);
+    softBox('walnut',[dresserGlassX-.006,y,center],[.049,.044,mirrorWidth],.008);
   }
   for (const z of [center-mirrorWidth/2+.021,center+mirrorWidth/2-.021]) {
-    softBox('walnut',[mirrorX-.006,mirrorCenter,z],[.049,mirrorHeight,.044],.008);
+    softBox('walnut',[dresserGlassX-.006,mirrorCenter,z],[.049,mirrorHeight,.044],.008);
   }
-  plane('wardrobeMirror',1,1,(u,v)=>[
-    mirrorX,mix(mirrorBottom+.041,mirrorTop-.041,v),center+mix(-mirrorWidth/2+.042,mirrorWidth/2-.042,u),
+  plane('dresserMirror',1,1,(u,v)=>[
+    dresserGlassX,mix(mirrorBottom+.041,mirrorTop-.041,v),center+mix(-mirrorWidth/2+.042,mirrorWidth/2-.042,u),
   ],true);
+
+  // The CRT and VHS power leads run to a twin wall outlet to the right of the doors.
+  const tvAt=pose([1.98,0,4.95],Math.atan2(-.47-1.98,.95-4.95));
+  const outletX=2.08,outletY=.26,outletZ=roomEnd-.102;
+  softBox('powerOutlet',[outletX,outletY,outletZ],[.199,.109,.024],.008);
+  function powerLead(points) {
+    for(let i=0;i<points.length-1;i++) {
+      const a=points[Math.max(0,i-1)],b=points[i],c=points[i+1],d=points[Math.min(points.length-1,i+2)];
+      const at=t=>b.map((v,j)=>.5*(2*v+(-a[j]+c[j])*t+
+        (2*a[j]-5*v+4*c[j]-d[j])*t*t+(-a[j]+3*v-3*c[j]+d[j])*t*t*t));
+      for(let j=0;j<7;j++) rod('powerCord',at(j/7),at((j+1)/7),.0064,6);
+    }
+  }
+  for(const [index,port] of [[0,[-.10,.88,-.25]],[1,[.075,.272,-.155]]]) {
+    const x=outletX+(index-.5)*.086;
+    softBox('powerCord',[x,outletY,outletZ-.024],[.054,.049,.043],.007);
+    const start=tvAt(port);
+    powerLead([start,[start[0]+.10,.11+index*.014,start[2]+.045],
+      [2.36-index*.046,.034,5.47],[2.43-index*.034,.026,6.64],[x,.039,6.98],
+      [x,outletY-.082,outletZ-.055],[x,outletY-.022,outletZ-.036]]);
+  }
 
   // Gilt landscape centered over the headboard.
   box('walnut',[bedCenterX,2.077,.054],[1.34,.94,.11]);
@@ -571,8 +593,8 @@ const walkthrough=[
   [.161,entryEye,entryAim],
   [.284,[-2.17,1.53,6.88],[-2.05,1.34,4.30]],
   [.391,[-2.24,1.65,5.60],[-.31,1.19,2.20]],
-  [.506,[.20,1.50,4.53],[1.76,.91,4.95]],
-  [.533,[.57,1.49,4.41],[1.74,.97,4.96]],
+  [.506,[.20,1.50,4.53],[1.98,.91,4.95]],
+  [.533,[.57,1.49,4.41],[1.96,.97,4.96]],
   [.620,[1.52,1.27,1.99],[1.69,.89,.76]],
   [.671,[1.62,1.23,1.86],[1.71,.89,.76]],
   [.746,[1.65,1.48,2.18],[1.60,.72,1.13]],

@@ -50,14 +50,14 @@
     }
   </script>
   <link rel="stylesheet" href="album.css?v=white-borders">
-  <link rel="stylesheet" href="opening.css?v=opening-ready">
-  <script type="module" src="opening.js?v=opening-ready"></script>
+  <link rel="stylesheet" href="opening.css?v=room-finishes">
+  <script type="module" src="opening.js?v=room-finishes"></script>
   <script defer src="album.js?v=deep-restoration"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="wrap topbar">
-      <a class="wordmark" href="#top"><span class="reel" aria-hidden="true">✹</span><span><span data-copy="familyMark">СЕМЕЙНЫЙ</span><br><span data-copy="archiveMark">ФОТОАРХИВ</span></span></a>
+      <a class="wordmark" href="#top"><span class="masthead-mark" aria-hidden="true"><span class="reel">✹</span><img class="masthead-logo" src="objects/family-crest.webp" alt="" width="44" height="44"></span><span><span data-copy="familyMark">СЕМЕЙНЫЙ</span><br><span data-copy="archiveMark">ФОТОАРХИВ</span></span></a>
       <nav aria-label="Основная навигация" data-label="mainNavigation"><a href="#prints" data-copy="prints">Фотографии</a></nav>
       <div class="site-preferences">
         <button type="button" id="language-switch" lang="en" aria-label="Switch to English" hidden>EN</button>
@@ -67,11 +67,12 @@
       </div>
     </div>
   </header>
+  <img class="flying-logo" src="objects/family-crest.webp" alt="" aria-hidden="true" width="384" height="384">
   <main id="top">
     <section class="opening" aria-labelledby="title">
       <div class="opening-stage">
         <div class="opening-set" aria-hidden="true">
-          <img class="opening-room" src="objects/bedroom-bronze-preview.webp?v=centered-entrance" alt="" width="900" height="560" fetchpriority="high">
+          <img class="opening-room" src="objects/bedroom-bronze-preview.webp?v=room-finishes" alt="" width="900" height="560" fetchpriority="high">
           <canvas class="opening-3d"></canvas>
           <div class="opening-light"></div>
           <div class="opening-grain"></div>
@@ -83,9 +84,9 @@
         </div>
         <div class="opening-layout wrap">
           <div class="opening-copy">
+            <img class="opening-logo" src="objects/family-crest.webp" alt="Къардэн" width="384" height="384">
             <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span><span data-copy="fromArchive">Из семейного архива</span></p>
             <h1 id="title"><span data-copy="ruslan">Руслан</span><br><em data-copy="amira">и Амира</em></h1>
-            <p class="opening-intro" data-copy="intro">Три свадебных снимка в пяти версиях — от оригиналов до восстановленных портретов в цвете.</p>
           </div>
           <div class="opening-controls">
             <div class="opening-guide">

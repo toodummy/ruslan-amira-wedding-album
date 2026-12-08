@@ -111,7 +111,23 @@
 }
 .opening h1 em { font-weight: inherit; color: #efb479; }
 .opening h1:lang(ru) { letter-spacing: -.055em; }
-.opening-intro { max-width: 35ch; margin-inline: auto; margin-top: clamp(14px, 3svh, 26px); color: #f0dfc7; }
+/* The crest flies as an overlay so it can cross the opening's clipped edge. */
+.masthead { position: sticky; inset-block-start: 0; z-index: 20; background: var(--paper); }
+#prints { scroll-margin-block-start: 104px; }
+.masthead-mark { position: relative; display: grid; place-items: center; width: clamp(32px, 4vw, 44px); aspect-ratio: 1; }
+.masthead-logo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border-radius: 4px; }
+.logo-docked .masthead-logo { opacity: 1; }
+.logo-docked .masthead-mark .reel, .logo-in-flight .masthead-mark .reel { opacity: 0; }
+.opening-logo {
+  width: clamp(62px, 12svh, 94px);
+  height: auto;
+  margin: 0 auto clamp(12px, 2svh, 19px);
+  border-radius: 7px;
+  box-shadow: 0 7px 22px #0f08099c;
+}
+.flying-logo { display: none; position: fixed; top: 0; left: 0; z-index: 21; pointer-events: none; border-radius: 5px; }
+.logo-in-flight .opening-logo { visibility: hidden; }
+.logo-in-flight .flying-logo { display: block; }
 .opening-controls {
   position: absolute;
   inset: auto 0 calc(clamp(20px, 4svh, 41px) + var(--footer-lift));
@@ -161,7 +177,6 @@
   .opening-layout { align-content: start; padding-top: clamp(34px, 7svh, 70px); }
   .opening-copy { margin-bottom: 0; }
   .opening h1 { font-size: clamp(3.05rem, min(12.5vw, 10.1svh), 5.2rem); }
-  .opening-intro { max-width: 31ch; font-size: .93rem; }
   .opening-guide { max-width: 22ch; }
   .opening-controls { gap: 8px; }
   .opening-link { padding-inline: 12px; }
@@ -170,7 +185,7 @@
   .opening h1 { font-size: clamp(2.7rem, 12svh, 4.1rem); }
   .opening-copy { margin-bottom: 78px; }
   .opening-controls { inset-block-end: 19px; }
-  .opening-intro { font-size: .89rem; }
+  .opening-logo { width: min(60px, 14svh); }
 }
 @media (prefers-reduced-motion: reduce) {
   .opening.is-animated { height: auto; }
