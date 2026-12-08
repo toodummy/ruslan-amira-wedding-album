@@ -1,6 +1,6 @@
 import { zenitParts } from './zenit-model.js?v=zenit-et';
 import { cameraPart, multiply, shapeRotation, unit } from './opening-motion.js?v=cabinet';
-import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWardrobe, bedroomWindows } from './bedroom.js?v=mirrored-wardrobe';
+import { bedroomMeshes, bedroomFrame, bedroomWindowPosition, bedroomWardrobe, bedroomDresser, bedroomWindows } from './bedroom.js?v=mirrored-dresser';
 
 const vertexRoom = `
 attribute vec3 a_position, a_normal;
@@ -192,7 +192,7 @@ void main() {
   illumination+=vec3(.31,.214,.148)*max(0.,dot(n,corner))*(.31+.69*ambient);
   illumination+=vec3(.14,.086,.051)*(.32+.68*ambient)*(1.-max(0.,n.y));
   if(v_world.y>.763 && v_world.y<.79 && n.y>.68) {
-    vec2 contact=(v_world.xz-vec2(1.04,.79))*vec2(7.,10.5);
+    vec2 contact=(v_world.xz-vec2(1.04,.79))*vec2(14.,21.);
     illumination*=1.-.68*exp(-dot(contact,contact))*(1.-smoothstep(.50,.69,u_progress));
   }
 
@@ -470,7 +470,8 @@ function makeMirrorTarget(gl,width,height) {
 
 function mirrorVisible(project) {
   const {mirrorX,near,far,bottom,top}=bedroomWardrobe;
-  const corners=[near,far].flatMap(z=>[bottom,top].map(y=>
+  const farMirrorEdge=bedroomDresser.center+bedroomDresser.mirrorWidth/2;
+  const corners=[near,Math.max(far,farMirrorEdge)].flatMap(z=>[bottom,top].map(y=>
     [0,1,2,3].map(i=>project[i]*mirrorX+project[4+i]*y+project[8+i]*z+project[12+i])));
   return [0,1,2].every(axis=>[-1,1].every(sign=>corners.some(c=>c[3]+sign*c[axis]>=0)));
 }
@@ -485,7 +486,7 @@ export async function makeOpeningScene(canvas) {
     loadImage('objects/bedroom-fabrics.webp'),
     loadImage('objects/bedroom-materials.webp'),
     loadImage('objects/zenit-leather.webp'),
-    loadImage('objects/bedroom-window-light.webp?v=mirrored-wardrobe'),
+    loadImage('objects/bedroom-window-light.webp?v=mirrored-dresser'),
     loadStand(),
   ]);
   const derivatives=gl.getExtension('OES_standard_derivatives');

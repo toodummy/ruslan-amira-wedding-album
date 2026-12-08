@@ -21,6 +21,9 @@ export const bedroomCameraSeat = [1.04, .77, .78];
 export const bedroomWardrobe = {
   mirrorX: -2.871, near: 1.75, far: 3.96, bottom: .12, top: 2.37,
 };
+export const bedroomDresser = {
+  center: 4.64, width: 1.13, mirrorWidth: .94, mirrorBottom: .97, mirrorTop: 2.03,
+};
 export const bedroomWindows = {
   centers: [1.40, 4.12], width: 1.30, sill: .67, head: 2.49, glassX: 2.789,
 };
@@ -192,27 +195,27 @@ export function bedroomMeshes() {
 
     for (const side of [-1,1]) {
       const drape=(u,v)=>{
-        const pleat=TAU*(3.25*u+.06*Math.sin(v*10));
+        const pleat=TAU*(4.65*u+.06*Math.sin(v*10));
         const fold=.038*Math.sin(pleat)+.009*Math.sin(2*pleat);
         const gather=.047*Math.sin(v*Math.PI);
-        return [2.474+fold,mix(.424+.015*Math.sin(TAU*3*u),2.59,v),
-          z+side*(half+mix(-.048,.23,u)+gather*(1-u))];
+        return [2.474+fold,mix(.036+.012*Math.sin(TAU*3*u),2.59,v),
+          z+side*(half+mix(-.14,.35,u)+gather*(1-u))];
       };
-      plane('drape',35,30,drape,side<0,true);
-      for (let i=0;i<35;i++) rod('curtainHem',drape(i/35,0),drape((i+1)/35,0),.0032,5);
-      for (let i=0;i<30;i++) rod('curtainHem',drape(0,i/30),drape(0,(i+1)/30),.003,5);
+      plane('drape',51,36,drape,side<0,true);
+      for (let i=0;i<51;i++) rod('curtainHem',drape(i/51,0),drape((i+1)/51,0),.0032,5);
+      for (let i=0;i<36;i++) rod('curtainHem',drape(0,i/36),drape(0,(i+1)/36),.003,5);
     }
 
     const valance=(u,v)=>{
       const rise=.11*Math.pow(.5-.5*Math.cos(TAU*5*u),.75);
       return [2.430+.025*Math.sin(TAU*14*u),mix(2.375+rise,2.63,v),
-        z+mix(-half-.24,half+.24,u)];
+        z+mix(-half-.36,half+.36,u)];
     };
     plane('drape',88,16,valance,false,true);
     for (let i=0;i<88;i++) rod('curtainHem',valance(i/88,0),valance((i+1)/88,0),.0036,5);
-    rod('brass',[2.44,2.627,z-half-.27],[2.44,2.627,z+half+.27],.021);
+    rod('brass',[2.44,2.627,z-half-.39],[2.44,2.627,z+half+.39],.021);
     for (const side of [-1,1]) {
-      rounded('gold',[2.44,2.627,z+side*(half+.28)],[.072,.072,.072],.70);
+      rounded('gold',[2.44,2.627,z+side*(half+.40)],[.072,.072,.072],.70);
     }
   }
 
@@ -341,6 +344,38 @@ export function bedroomMeshes() {
     softBox('brass',[mirrorX+.014,1.105,grip],[.025,.182,.010],.004);
   }
 
+  // Matching chest of drawers beside the wardrobe, with a framed, planar mirror.
+  const {center,width:dresserWidth,mirrorWidth,mirrorBottom,mirrorTop}=bedroomDresser;
+  const mirrorCenter=(mirrorBottom+mirrorTop)/2;
+  const mirrorHeight=mirrorTop-mirrorBottom;
+  softBox('darkWood',[mirrorX-.235,.438,center],[.485,.744,dresserWidth],.018);
+  softBox('walnut',[mirrorX-.223,.825,center],[.528,.065,dresserWidth+.068],.014);
+  box('darkWood',[mirrorX-.235,.073,center],[.504,.104,dresserWidth+.018]);
+  for (const y of [.24,.455,.672]) {
+    softBox('walnut',[mirrorX+.015,y,center],[.049,.183,dresserWidth-.106],.009);
+    box('darkWood',[mirrorX+.044,y,center],[.014,.133,dresserWidth-.173]);
+    for (const z of [center-.26,center+.26]) {
+      for (const side of [-1,1]) {
+        rounded('brass',[mirrorX+.054,y,z+side*.055],[.021,.042,.028],.55);
+        rod('brass',[mirrorX+.065,y,z+side*.053],[mirrorX+.081,y-.019,z+side*.038],.0075,8);
+      }
+      rod('brass',[mirrorX+.081,y-.019,z-.038],[mirrorX+.081,y-.019,z+.038],.0075,10);
+    }
+  }
+  for (const z of [center-mirrorWidth/2+.046,center+mirrorWidth/2-.046]) {
+    box('walnut',[mirrorX-.057,.913,z],[.067,.122,.049]);
+  }
+  softBox('darkWood',[mirrorX-.056,mirrorCenter,center],[.049,mirrorHeight,mirrorWidth],.016);
+  for (const y of [mirrorBottom+.021,mirrorTop-.021]) {
+    softBox('walnut',[mirrorX-.006,y,center],[.049,.044,mirrorWidth],.008);
+  }
+  for (const z of [center-mirrorWidth/2+.021,center+mirrorWidth/2-.021]) {
+    softBox('walnut',[mirrorX-.006,mirrorCenter,z],[.049,mirrorHeight,.044],.008);
+  }
+  plane('wardrobeMirror',1,1,(u,v)=>[
+    mirrorX,mix(mirrorBottom+.041,mirrorTop-.041,v),center+mix(-mirrorWidth/2+.042,mirrorWidth/2-.042,u),
+  ],true);
+
   // Gilt landscape above the headboard.
   box('walnut',[-.72,2.077,.054],[1.34,.94,.11]);
   softBox('brass',[-.72,2.077,.120],[1.29,.88,.058],.018);
@@ -408,10 +443,10 @@ export function bedroomFrame({w,h,progress:p,pointerX:x,pointerY:y,time,motion})
   const lift=smooth(.50,.73,p), turn=smooth(.60,.83,p), close=smooth(.72,.90,p);
   const flip=smooth(.548,.785,p);
   const lock=smooth(.651,.785,p), push=smooth(.785,.997,p);
-  const modelPosition=[bedroomCameraSeat[0]-.03*lift,bedroomCameraSeat[1]+.14+.135*lift,bedroomCameraSeat[2]+.15*lift];
+  const modelPosition=[bedroomCameraSeat[0]-.03*lift,bedroomCameraSeat[1]+.07+.135*lift,bedroomCameraSeat[2]+.15*lift];
   const mount=unit();
   mount.set(modelPosition,12);
-  const scale=.119, size=unit();
+  const scale=.0595, size=unit();
   size[0]=size[5]=size[10]=scale;
   const angle=shapeRotation([
     (.05+.13*turn)*(1-flip),
