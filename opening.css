@@ -348,8 +348,6 @@
 }
 .wedding-book-binding {
   transform: rotateY(180deg);
-  background: linear-gradient(90deg,#9b744c,#c2a57a 35%,#9f8056);
-  box-shadow: inset 0 0 22px #664627a6;
 }
 .wedding-book-leaf { transform: rotateY(calc(-180deg * var(--page-turn, 0))); }
 .wedding-book-paper {
@@ -368,7 +366,7 @@
   object-fit: contain;
   filter: drop-shadow(0 3px 4px #62492d75);
 }
-.wedding-book-back {
+.wedding-book-back, .wedding-book-binding {
   transform: rotateY(180deg);
   border-radius: 11px 0 0 11px;
   background: linear-gradient(270deg,#a68a62 0%,#dbc79f 7%,#f2e5c7 26%,#ecdebd 100%);
@@ -439,7 +437,16 @@
   padding-block: 36px;
 }
 .opening.is-animated ~ .album-city-stills { display: none; }
-.album-city-stills figure { margin: 0; display: grid; align-content: end; gap: .75rem; }
+.album-city-stills figure {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(4px, 1vw, 14px);
+  margin: 0;
+  padding: clamp(8px, 2vw, 18px);
+  background: #ecdebd;
+  border-radius: 8px;
+}
 .album-city-stills img { width: 100%; max-height: 55svh; object-fit: contain; }
 
 [data-theme="light"] .masthead-logo { filter: brightness(.36) sepia(.35); }

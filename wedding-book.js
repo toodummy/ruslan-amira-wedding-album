@@ -1,4 +1,4 @@
-import { createPaperRenderer } from './paper-curl.js?v=city-lettering';
+import { createPaperRenderer } from './paper-curl.js?v=city-spreads';
 
 export const storyEnd = 2.99;
 export const bookCoverStop = 1.49;
@@ -29,7 +29,11 @@ export function makeWeddingBook(opening) {
   const flight = scene.querySelector('.wedding-book-flight');
   const leaves = [...book.querySelectorAll('.wedding-book-leaf')].reverse();
   const assets = [...book.querySelectorAll('img[src]')];
-  const photographs = leaves.map(leaf=>leaf.querySelector('.wedding-book-paper img'));
+  const photographs = leaves.map(leaf=>{
+    const front = leaf.querySelector('.wedding-book-paper img');
+    const back = leaf.querySelector('.wedding-book-back img');
+    return { front, back };
+  });
   const paper = document.createElement('canvas');
   paper.className='paper-curl';
   paper.hidden=true;

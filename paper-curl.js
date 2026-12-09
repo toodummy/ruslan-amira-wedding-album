@@ -48,8 +48,8 @@ void main() {
 
 const fragmentSource = `
 precision mediump float;
-uniform sampler2D u_photo;
-uniform vec4 u_photoRect;
+uniform sampler2D u_photo, u_backPhoto;
+uniform vec4 u_photoRect, u_backPhotoRect;
 uniform vec2 u_pageSize;
 varying vec2 v_uv;
 varying float v_shadow;
@@ -58,15 +58,16 @@ void main() {
   vec3 paper = mix(vec3(.651,.541,.384),vec3(.859,.780,.624),min(1.0,u/.07));
   paper = mix(paper,vec3(.949,.898,.780),smoothstep(.07,.26,u));
   paper = mix(paper,vec3(.925,.871,.741),smoothstep(.26,1.0,u));
-  vec2 imageUV = v_uv;
-  vec2 fromPhoto = max(u_photoRect.xy-imageUV,imageUV-u_photoRect.xy-u_photoRect.zw);
+  vec2 imageUV = gl_FrontFacing ? v_uv : vec2(1.0-v_uv.x,v_uv.y);
+  vec4 printRect = gl_FrontFacing ? u_photoRect : u_backPhotoRect;
+  vec2 fromPhoto = max(printRect.xy-imageUV,imageUV-printRect.xy-printRect.zw);
   vec2 outside = max(fromPhoto,0.0)*u_pageSize;
-  float shadow = gl_FrontFacing ? (1.0-smoothstep(0.0,5.0,length(outside))) * .19 : 0.0;
-  vec2 imagePoint = (imageUV-u_photoRect.xy) / u_photoRect.zw;
-  vec3 copy = texture2D(u_photo,imagePoint).rgb;
-  float hasPhoto = gl_FrontFacing ? step(max(fromPhoto.x,fromPhoto.y),0.0) : 0.0;
+  float shadow = (1.0-smoothstep(0.0,5.0,length(outside))) * .19;
+  vec2 imagePoint = (imageUV-printRect.xy) / printRect.zw;
+  vec3 copy = gl_FrontFacing ? texture2D(u_photo,imagePoint).rgb : texture2D(u_backPhoto,imagePoint).rgb;
+  float hasPhoto = step(max(fromPhoto.x,fromPhoto.y),0.0);
   vec3 color = mix(paper*(1.0-shadow),copy,hasPhoto);
-  vec2 printSize = u_photoRect.zw*u_pageSize;
+  vec2 printSize = printRect.zw*u_pageSize;
   vec2 printCorner = min(imagePoint,1.0-imagePoint)*printSize;
   float cornerLength = clamp(printSize.x*.11,7.0,30.0);
   float inset = (printCorner.x+printCorner.y)/cornerLength;
@@ -120,23 +121,39 @@ export function createPaperRenderer(canvas) {
   const indexBuffer=gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
-  const uniforms=Object.fromEntries(['stage','origin','perspective','photo','photoRect','pageSize']
+  const uniforms=Object.fromEntries(['stage','origin','perspective','photo','photoRect','backPhoto','backPhotoRect','pageSize']
     .map(name=>[name,gl.getUniformLocation(program,'u_'+name)]));
   const textures=new WeakMap();
 
-  return (turn,photo,page,stage,perspective)=>{
-    if (!photo?.naturalWidth || !page.width || !stage.width || !stage.height || gl.isContextLost()) return false;
+  const unsupported = new WeakSet();
+
+  function bindPhoto(photo, unit) {
+    if (unsupported.has(photo)) return false;
+    gl.activeTexture(gl.TEXTURE0 + unit);
     let texture=textures.get(photo);
     if (!texture) {
       texture=gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D,texture);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,photo);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,photo);
+      } catch {
+        gl.deleteTexture(texture);
+        unsupported.add(photo);
+        return false;
+      }
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       textures.set(photo,texture);
     }
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    return true;
+  }
+
+  return (turn,{front,back},page,stage,perspective)=>{
+    if (!front?.naturalWidth || !back?.naturalWidth || !page.width || !stage.width || !stage.height || gl.isContextLost()) return false;
+    if (!bindPhoto(front,0) || !bindPhoto(back,1)) return false;
     const ratio=Math.min(window.devicePixelRatio || 1,2,Math.sqrt(3000000/(stage.width*stage.height)));
     const width=Math.max(1,Math.round(stage.width*ratio)), height=Math.max(1,Math.round(stage.height*ratio));
     if (canvas.width!==width || canvas.height!==height) {
@@ -145,13 +162,14 @@ export function createPaperRenderer(canvas) {
       gl.viewport(0,0,width,height);
     }
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.uniform1i(uniforms.photo,0);
+    gl.uniform1i(uniforms.backPhoto,1);
     gl.uniform2f(uniforms.stage,stage.width,stage.height);
     gl.uniform2f(uniforms.origin,page.left-stage.left-stage.width/2,page.top-stage.top-stage.height/2);
     gl.uniform1f(uniforms.perspective,perspective || 1300);
     gl.uniform2f(uniforms.pageSize,page.width,page.height);
-    gl.uniform4fv(uniforms.photoRect,photoRect(photo,page.width,page.height));
+    gl.uniform4fv(uniforms.photoRect,photoRect(front,page.width,page.height));
+    gl.uniform4fv(uniforms.backPhotoRect,photoRect(back,page.width,page.height));
     gl.bufferSubData(gl.ARRAY_BUFFER,0,paperMesh(turn,page.width,page.height));
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     return true;
