@@ -58,13 +58,13 @@ void main() {
   vec3 paper = mix(vec3(.651,.541,.384),vec3(.859,.780,.624),min(1.0,u/.07));
   paper = mix(paper,vec3(.949,.898,.780),smoothstep(.07,.26,u));
   paper = mix(paper,vec3(.925,.871,.741),smoothstep(.26,1.0,u));
-  vec2 imageUV = vec2(gl_FrontFacing ? u : 1.0-u,v_uv.y);
+  vec2 imageUV = v_uv;
   vec2 fromPhoto = max(u_photoRect.xy-imageUV,imageUV-u_photoRect.xy-u_photoRect.zw);
   vec2 outside = max(fromPhoto,0.0)*u_pageSize;
-  float shadow = (1.0-smoothstep(0.0,5.0,length(outside))) * .19;
+  float shadow = gl_FrontFacing ? (1.0-smoothstep(0.0,5.0,length(outside))) * .19 : 0.0;
   vec2 imagePoint = (imageUV-u_photoRect.xy) / u_photoRect.zw;
   vec3 copy = texture2D(u_photo,imagePoint).rgb;
-  float hasPhoto = step(max(fromPhoto.x,fromPhoto.y),0.0);
+  float hasPhoto = gl_FrontFacing ? step(max(fromPhoto.x,fromPhoto.y),0.0) : 0.0;
   vec3 color = mix(paper*(1.0-shadow),copy,hasPhoto);
   vec2 printSize = u_photoRect.zw*u_pageSize;
   vec2 printCorner = min(imagePoint,1.0-imagePoint)*printSize;

@@ -1,4 +1,4 @@
-import { createPaperRenderer } from './paper-curl.js?v=photo-corners';
+import { createPaperRenderer } from './paper-curl.js?v=city-lettering';
 
 export const storyEnd = 2.99;
 export const bookCoverStop = 1.49;

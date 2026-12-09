@@ -443,3 +443,6 @@
 .album-city-stills img { width: 100%; max-height: 55svh; object-fit: contain; }
 
 [data-theme="light"] .masthead-logo { filter: brightness(.36) sepia(.35); }
+
+.footer-crest { display: block; inline-size: 44px; block-size: 44px; object-fit: contain; }
+[data-theme="light"] .footer-crest { filter: brightness(.36) sepia(.35); }
