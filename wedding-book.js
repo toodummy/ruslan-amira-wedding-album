@@ -1,6 +1,6 @@
 import { createPaperRenderer } from './paper-curl.js?v=photo-corners';
 
-export const storyEnd = 3.67;
+export const storyEnd = 2.99;
 export const bookCoverStop = 1.49;
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -15,7 +15,7 @@ export function bookState(progress) {
     alpha:ease(1.015,1.30,progress),
     transfer:ease(1.055,1.43,progress),
     cover:ease(1.57,1.86,progress),
-    turns:[1.96,2.30,2.64,2.98,3.32].map(start=>ease(start,start+.26,progress)),
+    turns:[1.96,2.30,2.64].map(start=>ease(start,start+.26,progress)),
   };
 }
 

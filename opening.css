@@ -12,7 +12,7 @@
   background: #21150f;
   color: #fff0d6;
 }
-.opening.is-animated { height: 981svh; }
+.opening.is-animated { height: 818svh; }
 .opening-stage {
   position: relative;
   height: 100svh;
@@ -123,7 +123,7 @@
   height: auto;
   margin: 0 auto clamp(12px, 2svh, 19px);
   border-radius: 7px;
-  box-shadow: 0 7px 22px #0f08099c;
+  filter: drop-shadow(0 3px 6px #0f08099c);
 }
 .flying-logo { display: none; position: fixed; top: 0; left: 0; z-index: 21; pointer-events: none; border-radius: 5px; }
 .logo-in-flight .opening-logo { visibility: hidden; }
@@ -250,24 +250,18 @@
   transform-style: flat;
   opacity: var(--book-alpha, 0);
 }
-.wedding-book-stack, .wedding-book-left, .wedding-book-cover, .wedding-book-leaf, .wedding-book-paper,
+.wedding-book-stack, .wedding-book-cover, .wedding-book-leaf, .wedding-book-paper,
 .wedding-book-front, .wedding-book-binding {
   position: absolute;
   inset: 0;
   border-radius: 3px 11px 11px 3px;
 }
-.wedding-book-stack, .wedding-book-left {
+.wedding-book-stack {
   background: repeating-linear-gradient(0deg,#a48862 0 1px,#e6d3ac 1px 3px);
   border: 5px solid #352015;
-  box-shadow: 0 16px 27px #090503b8;
+  box-shadow: 0 12px 25px #09050387;
 }
 .wedding-book-stack { transform: translate3d(4px,6px,-2px); }
-.wedding-book-left {
-  transform: translate3d(-100%,5px,-2px);
-  border-radius: 10px 0 0 10px;
-  opacity: var(--book-open);
-  background: #ac8d60;
-}
 .wedding-book-cover, .wedding-book-leaf {
   transform-origin: left center;
   transform-style: preserve-3d;
@@ -286,15 +280,27 @@
   align-items: center;
   gap: 5%;
   padding: 8% 10%;
-  background: linear-gradient(90deg, #26160f99, transparent 9%, #e6be861e 75%, #23110970),
-    var(--leather) url('objects/zenit-leather.webp') center / 137px 137px;
-  background-blend-mode: normal, soft-light;
+  overflow: hidden;
+  background: var(--leather);
   border: 1px solid #895d40;
-  box-shadow: inset 0 0 24px #24140ec7, 0 14px 35px #0f0906b9;
+  box-shadow: 0 6px 16px #0f090675;
 }
+.wedding-book-leather {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.wedding-book-front > :not(.wedding-book-leather) { position: relative; z-index: 1; }
 .wedding-book-front::before {
   content: "";
   position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 20px #21110b65;
   inset: 3%;
   border: 1px solid #d5ab736f;
   border-radius: 2px 7px 7px 2px;
@@ -305,7 +311,7 @@
   object-fit: contain;
   align-self: start;
   border-radius: 4px;
-  box-shadow: 0 2px 5px #1a100d80;
+  filter: drop-shadow(0 2px 4px #1a100d80);
 }
 .wedding-book-slot {
   position: relative;
@@ -435,3 +441,5 @@
 .opening.is-animated ~ .album-city-stills { display: none; }
 .album-city-stills figure { margin: 0; display: grid; align-content: end; gap: .75rem; }
 .album-city-stills img { width: 100%; max-height: 55svh; object-fit: contain; }
+
+[data-theme="light"] .masthead-logo { filter: brightness(.36) sepia(.35); }
