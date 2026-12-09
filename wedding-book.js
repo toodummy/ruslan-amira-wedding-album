@@ -59,12 +59,17 @@ export function makeWeddingBook(opening) {
     opening.classList.toggle('portrait-transferring',flying || seated);
     cover.style.zIndex=openingAmount===1 ? 3 : 30;
     const turning = turns.findIndex(turn=>turn>0 && turn<1);
+    const rightPage = turns.findIndex(turn=>turn<1);
+    const firstRight = rightPage<0 ? leaves.length-1 : rightPage;
     if (turning>=0 && paperRenderer===undefined) paperRenderer=createPaperRenderer(paper);
     const drawn = turning>=0 && paperRenderer?.(turns[turning],photographs[turning],
       book.getBoundingClientRect(),scene.getBoundingClientRect(),parseFloat(getComputedStyle(scene).perspective));
     paper.hidden=!drawn;
     leaves.forEach((leaf,index)=>{
       const turn=turns[index]??0;
+      // Only the exposed spread and the sheet bending above it can be visible.
+      const exposed = index===firstRight || index===firstRight-1 || (turning>=0 && index===turning+1);
+      leaf.hidden=openingAmount===0 || !exposed;
       leaf.style.setProperty('--page-turn',turn);
       leaf.style.zIndex=turn===1 ? 5+index : turn>0 ? 20 : 15-index;
       leaf.classList.toggle('uses-paper-mesh',Boolean(drawn) && index===turning);

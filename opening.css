@@ -246,7 +246,8 @@
   width: calc(var(--closed-width) + (var(--open-width) - var(--closed-width)) * var(--book-open));
   aspect-ratio: 4 / 5;
   transform: translate(calc(-50% + var(--book-open) * 50%), -50%);
-  transform-style: preserve-3d;
+  perspective: max(1300px, 350svh);
+  transform-style: flat;
   opacity: var(--book-alpha, 0);
 }
 .wedding-book-stack, .wedding-book-left, .wedding-book-cover, .wedding-book-leaf, .wedding-book-paper,
@@ -272,7 +273,12 @@
   transform-style: preserve-3d;
 }
 .wedding-book-cover { transform: rotateY(calc(-180deg * var(--book-open))); }
-.wedding-book-front, .wedding-book-binding, .wedding-book-paper { backface-visibility: hidden; }
+.wedding-book-front, .wedding-book-binding, .wedding-book-paper {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  isolation: isolate;
+}
+.wedding-book-leaf[hidden] { display: none; }
 .wedding-book-front {
   display: grid;
   grid-template-rows: 15% 1fr 17%;
@@ -389,6 +395,7 @@
 }
 .album-photo-mat {
   position: relative;
+  isolation: isolate;
   display: block;
   width: min(100cqw, calc(100cqh * var(--album-photo-ratio)));
   aspect-ratio: var(--album-photo-ratio);
@@ -404,9 +411,9 @@
   pointer-events: none;
 }
 .album-photo-corner:nth-of-type(1) { top: -1px; left: -1px; }
-.album-photo-corner:nth-of-type(2) { top: -1px; right: -1px; transform: scaleX(-1); }
-.album-photo-corner:nth-of-type(3) { bottom: -1px; left: -1px; transform: scaleY(-1); }
-.album-photo-corner:nth-of-type(4) { bottom: -1px; right: -1px; transform: scale(-1); }
+.album-photo-corner:nth-of-type(2) { top: -1px; right: -1px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.album-photo-corner:nth-of-type(3) { bottom: -1px; left: -1px; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.album-photo-corner:nth-of-type(4) { bottom: -1px; right: -1px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 
 .wedding-book-city {
   margin: 0;
