@@ -12,7 +12,7 @@
   background: #21150f;
   color: #fff0d6;
 }
-.opening.is-animated { height: 736svh; }
+.opening.is-animated { height: 981svh; }
 .opening-stage {
   position: relative;
   height: 100svh;
@@ -407,3 +407,37 @@
 .album-photo-corner:nth-of-type(2) { top: -1px; right: -1px; transform: scaleX(-1); }
 .album-photo-corner:nth-of-type(3) { bottom: -1px; left: -1px; transform: scaleY(-1); }
 .album-photo-corner:nth-of-type(4) { bottom: -1px; right: -1px; transform: scale(-1); }
+
+.wedding-book-city {
+  margin: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(5px, 1.1svh, 13px);
+}
+.wedding-book-city figcaption,
+.album-city-stills figcaption {
+  text-align: center;
+  font: 600 clamp(.7rem, min(2.7vw, 2.3svh), 1.45rem)/1.15 var(--type);
+}
+.wedding-book-city figcaption { color: #604626; }
+.album-city-stills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: clamp(16px, 3vw, 32px);
+  padding-block: 36px;
+}
+.opening.is-animated ~ .album-city-stills { display: none; }
+.album-city-stills figure { margin: 0; display: grid; align-content: end; gap: .75rem; }
+.album-city-stills img { width: 100%; max-height: 55svh; object-fit: contain; }
+.kashkatau-print { padding-block: clamp(32px, 7vw, 86px); }
+.kashkatau-print h2 { margin: 0 0 .55em; font: 500 clamp(1.7rem, 5vw, 3.2rem)/1 var(--type); }
+.kashkatau-mat {
+  display: grid;
+  place-items: center;
+  min-height: min(58svh, 480px);
+  margin: 0;
+  padding: clamp(12px, 3vw, 44px);
+  background: radial-gradient(ellipse,#eee1c6,#ccb489);
+  box-shadow: inset 0 0 0 1px #8d6a415c;
+}
+.kashkatau-photo { position: relative; display: block; box-shadow: 0 6px 22px #291b1780; }
+.kashkatau-photo img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(70svh,605px); }
