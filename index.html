@@ -19,7 +19,7 @@
         } catch {}
         return choices[0];
       };
-      root.dataset.language = preference("lang", ["ru", "en", "kbd"]);
+      root.dataset.language = preference("lang", ["kbd", "ru", "en"]);
       root.lang = root.dataset.language;
       root.dataset.theme = preference("theme", ["light", "dark"]);
     }
