@@ -54,7 +54,8 @@ const text = {
     downloadRestored: "Download restored",
     theme: "Dark mode",
     switchTheme: { light: "Switch to light mode", dark: "Switch to dark mode" },
-    language: { code: "RU", lang: "ru", label: "Переключить на русский" },
+    loadingAlbum: "Loading the album",
+    languageLabel: "Language",
   },
   ru: {
     pageTitle: "Руслан и Амира — Свадебный альбом",
@@ -95,7 +96,71 @@ const text = {
     downloadRestored: "Скачать с ретушью",
     theme: "Тёмная тема",
     switchTheme: { light: "Включить светлую тему", dark: "Включить тёмную тему" },
-    language: { code: "EN", lang: "en", label: "Switch to English" },
+    loadingAlbum: "Загрузка альбома",
+    languageLabel: "Язык",
+  },
+  kbd: {
+    "pageTitle": "Русланрэ Амирэрэ — Нысэщэ альбом",
+    "description": "Русланрэ Амирэрэ я нысэщэ альбом. Сурэт пэжхэр, гъэщІэрэса сурэтхэр, плъыфэ зиІэ сурэтхэр.",
+    "familyMark": "УНАГЪУЭ",
+    "archiveMark": "СУРЭТ АРХИВ",
+    "mainNavigation": "Нэхъыщхьэ меню",
+    "fromArchive": "Унагъуэм и архивым къыхэха",
+    "ruslan": "Русланрэ",
+    "amira": "Амирэрэ",
+    "scrollGuide": "ОбъективымкІэ фплъэн папщІэ кІэрыпфщІэ",
+    "openAlbum": "Альбомыр Іух",
+    "loadingAlbum": "Альбомыр къыщыхьэ",
+    "prints": "Сурэтхэр",
+    "printsGuide": "Фплъэну е фкъэхыжыну сурэтрэ и версиэрэ къыхэфх.",
+    "photosNavigation": "Нысэщэ сурэтхэр",
+    "photoNames": [
+      "Нысэщэм и хабзэ",
+      "ІэпщІэлъхьэу",
+      "Нысэмрэ щауэмрэ, хьэщІэхэр"
+    ],
+    "frame": "СУРЭТ",
+    "selectedPhoto": "Къыхэха сурэт",
+    "editionsLabel": "Сурэтым и версиэ",
+    "editions": {
+      "original": {
+        "name": "Сурэт пэж",
+        "note": "Сурэт пэжыр зэщІэгъэуварэ, и къуиймкІэ къыхэхащ."
+      },
+      "restored": {
+        "name": "ГъэщІэрэса",
+        "note": "ГъэщІэрэса фІыцІэ-хужь сурэт."
+      },
+      "color": {
+        "name": "Плъыфэ зиІэ",
+        "note": "ГъэщІэрэса сурэтым плъыфэхэр хэгъэхьащ."
+      },
+      "couple": {
+        "name": "Нысэмрэ щауэмрэ",
+        "note": "Сурэтым нысэмрэ щауэмрэ закъуэ дэт."
+      },
+      "couple-color": {
+        "name": "Нысэмрэ щауэмрэ плъыфэкІэ",
+        "note": "Нысэмрэ щауэмрэ я сурэт, плъыфэхэр хэгъэхьауэ."
+      }
+    },
+    "comparisonLabel": "Сурэтхэр зэщхьэщыкІ",
+    "compare": "Сурэтхэр зэщхьэщыкІ",
+    "closeComparison": "ЗэщхьэщыкІыныр къыхэгъэув",
+    "comparisonTitle": "Сурэт пэжрэ гъэщІэрэса сурэтрэ",
+    "comparisonGuide": "ЗэхэщІыкІыр хьэлъхь, е стрелкэ клавишэхэр зэфхыхь.",
+    "comparisonAlt": "Сурэт пэжрэ гъэщІэрэса сурэтрэ я зэщхьэщыкІыныгъэ",
+    "originalShare": "сурэт пэж",
+    "restoredShare": "гъэщІэрэса сурэт",
+    "longEdge": "И къуий кІыхьыр 4K",
+    "download": "JPEG къэхыж",
+    "downloadRestored": "ГъэщІэрэса сурэтыр къэхыж",
+    "theme": "Хъуэпс режим",
+    "switchTheme": {
+      "light": "Нэху режимыр хэгъэхьэ",
+      "dark": "Хъуэпс режимыр хэгъэхьэ"
+    },
+    "languageLabel": "Бзэ"
   },
 };
 
@@ -118,6 +183,8 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const stackedPages = matchMedia("(max-width: 820px)");
 const root = document.documentElement;
 const languageSwitch = document.querySelector("#language-switch");
+const localizedImages = new Map([...document.querySelectorAll("[data-kbd-alt]")]
+  .map(image => [image, image.alt]));
 const themeSwitch = document.querySelector("#theme-switch");
 const description = document.querySelector('meta[name="description"]');
 const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -162,10 +229,11 @@ function updateLanguage(language) {
     button.querySelector("[data-photo-name]").textContent = copy.photoNames[index];
   });
   for (const button of editionButtons) button.textContent = copy.editions[button.dataset.edition].name;
-  languageSwitch.textContent = copy.language.code;
-  languageSwitch.lang = copy.language.lang;
-  languageSwitch.setAttribute("aria-label", copy.language.label);
-  languageSwitch.title = copy.language.label;
+  languageSwitch.value = language;
+  languageSwitch.setAttribute("aria-label", copy.languageLabel);
+  for (const [image, defaultAlt] of localizedImages) {
+    image.alt = language === "kbd" ? image.dataset.kbdAlt : defaultAlt;
+  }
   updateThemeControl();
   setSplit();
   render();
@@ -377,9 +445,9 @@ overlay.addEventListener("lostpointercapture", () => {
   dragging = false;
 });
 
-languageSwitch.addEventListener("click", () => {
+languageSwitch.addEventListener("change", () => {
   endPageTurn?.();
-  const language = copy.language.lang;
+  const language = languageSwitch.value;
   updateLanguage(language);
   savePreference("lang", language);
 });
@@ -392,7 +460,7 @@ themeSwitch.addEventListener("click", () => {
   savePreference("theme", theme);
 });
 
-updateLanguage(root.dataset.language === "ru" ? "ru" : "en");
+updateLanguage(Object.hasOwn(text, root.dataset.language) ? root.dataset.language : "ru");
 languageSwitch.hidden = false;
 themeSwitch.hidden = false;
 window.addEventListener("resize", () => endPageTurn?.());

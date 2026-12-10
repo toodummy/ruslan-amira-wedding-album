@@ -77,7 +77,7 @@ img { display: block; max-width: 100%; }
 .topbar nav a { text-underline-offset: .24em; text-decoration-color: var(--line); }
 .topbar nav a:hover { color: var(--rust); text-decoration-color: currentColor; }
 .site-preferences { justify-self: end; display: flex; gap: 6px; }
-.site-preferences button {
+.site-preferences :is(button, select) {
   display: grid;
   place-items: center;
   min-width: 42px;
@@ -88,7 +88,9 @@ img { display: block; max-width: 100%; }
   border: 1px solid var(--line);
   font: bold .82rem/1 var(--mono);
 }
-.site-preferences button:hover { border-color: var(--rust); color: var(--rust); }
+.site-preferences :is(button, select):hover { border-color: var(--rust); color: var(--rust); }
+#language-switch { display: block; max-inline-size: 7.7rem; }
+#language-switch[hidden] { display: none; }
 #theme-switch span { font: 1.37rem/1 var(--body); }
 #theme-switch .sun, :root[data-theme="dark"] #theme-switch .moon { display: none; }
 :root[data-theme="dark"] #theme-switch .sun { display: block; color: var(--rust); }

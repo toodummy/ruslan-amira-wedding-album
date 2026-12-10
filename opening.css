@@ -173,8 +173,6 @@
 #opening-load-progress::-webkit-progress-bar { background: #d2a37565; }
 #opening-load-progress::-webkit-progress-value { background: #ffdbad; }
 #opening-load-progress::-moz-progress-bar { background: #ffdbad; }
-:root[data-language="en"] .opening-loading-message [lang="ru"],
-:root[data-language="ru"] .opening-loading-message [lang="en"] { display: none; }
 .opening-meter {
   display: block;
   width: min(100%, 155px);

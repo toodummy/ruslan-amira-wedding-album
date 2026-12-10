@@ -19,7 +19,8 @@
         } catch {}
         return choices[0];
       };
-      root.dataset.language = preference("lang", ["ru", "en"]);
+      root.dataset.language = preference("lang", ["ru", "en", "kbd"]);
+      root.lang = root.dataset.language;
       root.dataset.theme = preference("theme", ["light", "dark"]);
     }
   </script>
@@ -49,10 +50,10 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="album.css?v=white-borders">
-  <link rel="stylesheet" href="opening.css?v=dubai-spread">
+  <link rel="stylesheet" href="album.css?v=circassian">
+  <link rel="stylesheet" href="opening.css?v=circassian">
   <script type="module" id="opening-script" src="opening.js?v=dubai-spread"></script>
-  <script defer src="album.js?v=deep-restoration"></script>
+  <script defer src="album.js?v=circassian"></script>
 </head>
 <body>
   <header class="masthead">
@@ -60,7 +61,11 @@
       <a class="wordmark" href="#top"><span class="masthead-mark" aria-hidden="true"><span class="reel">✹</span><img class="masthead-logo" src="objects/family-crest-clear.webp" alt="" width="44" height="44"></span><span><span data-copy="familyMark">СЕМЕЙНЫЙ</span><br><span data-copy="archiveMark">ФОТОАРХИВ</span></span></a>
       <nav aria-label="Основная навигация" data-label="mainNavigation"><a href="#prints" data-copy="prints">Фотографии</a></nav>
       <div class="site-preferences">
-        <button type="button" id="language-switch" lang="en" aria-label="Switch to English" hidden>EN</button>
+        <select id="language-switch" aria-label="Язык" hidden>
+          <option value="ru" lang="ru">Русский</option>
+          <option value="en" lang="en">English</option>
+          <option value="kbd" lang="kbd">Адыгэбзэ</option>
+        </select>
         <button type="button" id="theme-switch" aria-label="Тёмная тема" aria-pressed="false" hidden>
           <span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☼</span>
         </button>
@@ -86,26 +91,26 @@
           <div class="wedding-book">
             <div class="wedding-book-stack"></div>
             <div class="wedding-book-leaf" hidden>
-              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:3 / 2"><img src="previews/album-couple-dubai.webp" alt="Dubai — Ruslan and Amira riding a camel in the dunes" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:3 / 2"><img src="previews/album-couple-dubai.webp" alt="Dubai — Ruslan and Amira riding a camel in the dunes" data-kbd-alt="Русланрэ Амирэрэ Дубайм, дзэм тесу" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
             </div>
             <div class="wedding-book-leaf" hidden>
-              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1143 / 1300"><img src="previews/album-city-tokyo.webp" alt="Tokyo — Ruslan and Amira beneath the cherry blossoms" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
-              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:3 / 2"><img src="previews/album-left-dubai.webp" alt="Dubai — Sepia waterfront skyline with vintage Dubai lettering" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1143 / 1300"><img src="previews/album-city-tokyo.webp" alt="Tokyo — Ruslan and Amira beneath the cherry blossoms" data-kbd-alt="Русланрэ Амирэрэ Токиом" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:3 / 2"><img src="previews/album-left-dubai.webp" alt="Dubai — Sepia waterfront skyline with vintage Dubai lettering" data-kbd-alt="Дубай — къалэм и сурэт" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
             </div>
             <div class="wedding-book-leaf" hidden>
-              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1450 / 967"><img src="previews/album-city-new-york.webp" alt="New-York — Ruslan and Amira with their Zenit in New York Harbor" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
-              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1254 / 1254"><img src="previews/album-left-tokyo-matched.svg" alt="Tokyo — Mount Fuji and pagoda" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1450 / 967"><img src="previews/album-city-new-york.webp" alt="New-York — Ruslan and Amira with their Zenit in New York Harbor" data-kbd-alt="Русланрэ Амирэрэ Нью-Йоркым" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1254 / 1254"><img src="previews/album-left-tokyo-matched.svg" alt="Tokyo — Mount Fuji and pagoda" data-kbd-alt="Токио — Фудзи бгы" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
             </div>
             <div class="wedding-book-leaf" hidden>
-              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:922 / 1380"><img src="previews/album-city-paris.webp" alt="Paris — Ruslan and Amira beneath balloons at the Eiffel Tower" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
-              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1014 / 1551"><img src="previews/album-left-new-york.webp" alt="New York — Manhattan skyline" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:922 / 1380"><img src="previews/album-city-paris.webp" alt="Paris — Ruslan and Amira beneath balloons at the Eiffel Tower" data-kbd-alt="Русланрэ Амирэрэ Парижым" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1014 / 1551"><img src="previews/album-left-new-york.webp" alt="New York — Manhattan skyline" data-kbd-alt="Нью-Йорк — Манхэттен" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
             </div>
             <div class="wedding-book-leaf" hidden>
-              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:843 / 1108"><img src="previews/album-couple-kashkatau.svg" alt="Kashkatau — Wedding portrait of Ruslan and Amira in Kashkatau" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
-              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1164 / 1351"><img src="previews/album-left-paris-matched.svg" alt="Paris — Arc de Triomphe" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:843 / 1108"><img src="previews/album-couple-kashkatau.svg" alt="Kashkatau — Wedding portrait of Ruslan and Amira in Kashkatau" data-kbd-alt="Русланрэ Амирэрэ Къашхатаум" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper wedding-book-back"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1164 / 1351"><img src="previews/album-left-paris-matched.svg" alt="Paris — Arc de Triomphe" data-kbd-alt="Париж — Триумф аркэ" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
             </div>
             <div class="wedding-book-cover">
-              <div class="wedding-book-paper wedding-book-binding"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1254 / 1254"><img src="previews/album-left-kashkatau-matched.svg" alt="Kashkatau — Administration building" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
+              <div class="wedding-book-paper wedding-book-binding"><span class="album-photo-area"><span class="album-photo-mat" style="--album-photo-ratio:1254 / 1254"><img src="previews/album-left-kashkatau-matched.svg" alt="Kashkatau — Administration building" data-kbd-alt="Къашхатау — къалэм и сурэт" decoding="async"><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i><i class="album-photo-corner" aria-hidden="true"></i></span></span></div>
               <div class="wedding-book-front">
                 <img class="wedding-book-leather" src="objects/album-cover-leather.webp" alt="" width="960" height="1200" decoding="async">
                 <img class="wedding-book-crest" src="objects/family-crest-clear.webp" alt="" width="384" height="384">
@@ -128,7 +133,7 @@
               <span class="opening-scroll-message" data-copy="scrollGuide">Прокрутите, чтобы заглянуть в объектив</span>
               <span class="opening-loading-message">
                 <label for="opening-load-progress">
-                  <span lang="ru">Загрузка альбома</span><span lang="en">Loading the album</span>
+                  <span data-copy="loadingAlbum">Загрузка альбома</span>
                 </label>
                 <span class="opening-load-value" aria-hidden="true">0%</span>
                 <progress id="opening-load-progress" max="100" value="0"></progress>
@@ -141,11 +146,11 @@
     </section>
     <div class="rule" aria-hidden="true"></div>
     <section class="album-city-stills wrap" aria-label="Album photographs">
-      <figure><img src="previews/album-left-kashkatau-matched.svg" alt="Kashkatau — Administration building" loading="lazy" decoding="async"><img src="previews/album-couple-kashkatau.svg" alt="Kashkatau — Wedding portrait of Ruslan and Amira in Kashkatau" loading="lazy" decoding="async"></figure>
-      <figure><img src="previews/album-left-paris-matched.svg" alt="Paris — Arc de Triomphe" loading="lazy" decoding="async"><img src="previews/album-city-paris.webp" alt="Paris — Ruslan and Amira beneath balloons at the Eiffel Tower" loading="lazy" decoding="async"></figure>
-      <figure><img src="previews/album-left-new-york.webp" alt="New York — Manhattan skyline" loading="lazy" decoding="async"><img src="previews/album-city-new-york.webp" alt="New-York — Ruslan and Amira with their Zenit in New York Harbor" loading="lazy" decoding="async"></figure>
-      <figure><img src="previews/album-left-tokyo-matched.svg" alt="Tokyo — Mount Fuji and pagoda" loading="lazy" decoding="async"><img src="previews/album-city-tokyo.webp" alt="Tokyo — Ruslan and Amira beneath the cherry blossoms" loading="lazy" decoding="async"></figure>
-      <figure><img src="previews/album-left-dubai.webp" alt="Dubai — Sepia waterfront skyline with vintage Dubai lettering" loading="lazy" decoding="async"><img src="previews/album-couple-dubai.webp" alt="Dubai — Ruslan and Amira riding a camel in the dunes" loading="lazy" decoding="async"></figure>
+      <figure><img src="previews/album-left-kashkatau-matched.svg" alt="Kashkatau — Administration building" data-kbd-alt="Къашхатау — къалэм и сурэт" loading="lazy" decoding="async"><img src="previews/album-couple-kashkatau.svg" alt="Kashkatau — Wedding portrait of Ruslan and Amira in Kashkatau" data-kbd-alt="Русланрэ Амирэрэ Къашхатаум" loading="lazy" decoding="async"></figure>
+      <figure><img src="previews/album-left-paris-matched.svg" alt="Paris — Arc de Triomphe" data-kbd-alt="Париж — Триумф аркэ" loading="lazy" decoding="async"><img src="previews/album-city-paris.webp" alt="Paris — Ruslan and Amira beneath balloons at the Eiffel Tower" data-kbd-alt="Русланрэ Амирэрэ Парижым" loading="lazy" decoding="async"></figure>
+      <figure><img src="previews/album-left-new-york.webp" alt="New York — Manhattan skyline" data-kbd-alt="Нью-Йорк — Манхэттен" loading="lazy" decoding="async"><img src="previews/album-city-new-york.webp" alt="New-York — Ruslan and Amira with their Zenit in New York Harbor" data-kbd-alt="Русланрэ Амирэрэ Нью-Йоркым" loading="lazy" decoding="async"></figure>
+      <figure><img src="previews/album-left-tokyo-matched.svg" alt="Tokyo — Mount Fuji and pagoda" data-kbd-alt="Токио — Фудзи бгы" loading="lazy" decoding="async"><img src="previews/album-city-tokyo.webp" alt="Tokyo — Ruslan and Amira beneath the cherry blossoms" data-kbd-alt="Русланрэ Амирэрэ Токиом" loading="lazy" decoding="async"></figure>
+      <figure><img src="previews/album-left-dubai.webp" alt="Dubai — Sepia waterfront skyline with vintage Dubai lettering" data-kbd-alt="Дубай — къалэм и сурэт" loading="lazy" decoding="async"><img src="previews/album-couple-dubai.webp" alt="Dubai — Ruslan and Amira riding a camel in the dunes" data-kbd-alt="Русланрэ Амирэрэ Дубайм, дзэм тесу" loading="lazy" decoding="async"></figure>
     </section>
     <section class="archive wrap" id="prints" aria-labelledby="prints-title">
       <div class="section-heading">
